@@ -9,12 +9,37 @@ spring:
       mvc:
         routes:
           - id: ms-personas
-            uri: http://localhost:8080
+            uri: ${PERSONA_SERVICE_URL:http://localhost:8080}
             predicates:
               - Path=/personas/**
 
           - id: ms-rutinas
-            uri: http://localhost:8081
+            uri: ${RUTINA_SERVICE_URL:http://localhost:8081}
             predicates:
               - Path=/rutinas, /rutinas/**, /ejercicios, /ejercicios/**, /registros, /registros/**
 
+# Secreto compartido con persona y rutina. En producción es obligatorio.
+jwt:
+  secret: ${JWT_SECRET:dev-only-jwt-secret-change-me-please-32chars}
+
+# Origen(es) permitidos por CORS, separados por coma.
+frontend:
+  origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+# Límite de peticiones por IP (ventana fija de un minuto). Login y registro
+# tienen un límite más bajo para frenar fuerza bruta.
+rate-limit:
+  requests-per-minute: ${RATE_LIMIT_PER_MINUTE:300}
+  auth-requests-per-minute: ${RATE_LIMIT_AUTH_PER_MINUTE:10}
+
+# Actuator: solo health/info y sin detalles internos.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

@@ -1,0 +1,21 @@
+spring:
+  cloud:
+    gateway:
+      mvc:
+        routes:
+          - id: ms-personas
+            uri: ${PERSONA_SERVICE_URL}
+            predicates:
+              - Path=/personas/**
+
+          - id: ms-rutinas
+            uri: ${RUTINA_SERVICE_URL}
+            predicates:
+              - Path=/rutinas, /rutinas/**, /ejercicios, /ejercicios/**, /registros, /registros/**
+
+# En producción no hay valores por defecto: si falta una variable, el arranque falla.
+jwt:
+  secret: ${JWT_SECRET}
+
+frontend:
+  origin: ${FRONTEND_ORIGIN}

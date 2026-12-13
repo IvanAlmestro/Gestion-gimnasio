@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Variables de entorno ###
+# Nunca subir secretos reales. Usar los archivos .env.example como plantilla.
+.env
+.env.*
+!.env.example
+!**/.env.example
