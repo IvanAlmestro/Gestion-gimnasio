@@ -385,3 +385,12 @@ article p.exercise-info-p{
     display: inline-block;
     text-decoration: none;
 }
+
+/* --- Ajustes para celulares --- */
+@media (max-width: 640px) {
+    .btn-volver {
+        position: static;
+        align-self: flex-start;
+        margin-bottom: 12px;
+    }
+}

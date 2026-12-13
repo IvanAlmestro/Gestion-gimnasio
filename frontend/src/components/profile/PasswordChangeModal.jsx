@@ -45,9 +45,10 @@ function PasswordChangeModal({ onClose }) {
                 onClose();
             }, 2000);
 
-        } catch (error) {
-            // Atrapamos el mensaje de error que manda el backend (ej: "Contraseña actual incorrecta")
-            setError(error.response?.data?.error || "Ocurrió un error al cambiar la contraseña.");
+        } catch (err) {
+            // El backend devuelve el texto legible en "mensaje" (en "error" va el
+            // código HTTP, por ejemplo BAD_REQUEST).
+            setError(err.response?.data?.mensaje || "Ocurrió un error al cambiar la contraseña.");
         } finally {
             setLoading(false);
         }

@@ -1,8 +1,9 @@
 import axios from "axios";
 
-// 1. Instancia ÚNICA apuntando al API Gateway
+// 1. Instancia ÚNICA apuntando al API Gateway.
+// En desarrollo cae a localhost; en producción se define VITE_API_URL.
 const apiClient = axios.create({
-    baseURL: "http://localhost:9000"
+    baseURL: import.meta.env.VITE_API_URL || "http://localhost:9000"
 });
 
 // 2. Interceptor de REQUEST (Inyecta el token para todas las peticiones)

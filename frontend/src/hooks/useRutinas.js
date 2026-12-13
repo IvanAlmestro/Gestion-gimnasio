@@ -49,7 +49,7 @@ export const useRutinas = () => {
                 // 2. Usamos el endpoint específico de este usuario
                 const response = await rutinasApi.get(`/rutinas/usuario/${idUsuario}`);
                 setRutinas(response.data);
-            } catch (err) {
+            } catch {
                 setError("Ocurrió un error al cargar tus rutinas.");
             } finally {
                 setLoading(false);

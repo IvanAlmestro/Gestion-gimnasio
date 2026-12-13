@@ -17,13 +17,19 @@ function RegisterPage() {
     const handleRegister = async (e) => {
         e.preventDefault();
 
-        if (!nombre || !apellido || !email || !password || !pesoInicial) return;
+        if (!nombre || !apellido || !email || !password) return;
         if (password.length < 6) {
             alert("La contraseña debe tener al menos 6 caracteres");
             return;
         }
 
-        const success = await register(nombre, apellido, email, password, pesoInicial);
+        const success = await register(
+            nombre,
+            apellido,
+            email,
+            password,
+            pesoInicial ? Number(pesoInicial) : null
+        );
 
         if (success) {
             setMensajeExito("¡Registro exitoso! Redirigiendo...");

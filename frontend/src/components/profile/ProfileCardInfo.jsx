@@ -2,8 +2,9 @@ import { useState } from "react";
 
 // 1. Agregamos className con un valor por defecto vacío
 function ProfileCardInfo({ title, info, infoExtra, onSave, inputType = "text", options = [], className = "", onCustomEdit }) {
+    const textoInfo = String(info ?? "");
     const [isEditing, setIsEditing] = useState(false);
-    const [draftValue, setDraftValue] = useState(info);
+    const [draftValue, setDraftValue] = useState(textoInfo);
 
     const handleButtonClick = async () => {
         if (isEditing) {
@@ -12,16 +13,16 @@ function ProfileCardInfo({ title, info, infoExtra, onSave, inputType = "text", o
             }
             setIsEditing(false);
         } else {
-            let valorInicial = info;
+            let valorInicial = textoInfo;
             if (onCustomEdit) {
                 onCustomEdit();
                 return;
             }
-            if (info.includes("No ingresaste")) {
+            if (textoInfo.includes("No ingresaste")) {
                 valorInicial = "";
             } else if (inputType === "select" && options.length > 0) {
                 const opcionEncontrada = options.find(
-                    (op) => op.label === info || op.value === info
+                    (op) => op.label === textoInfo || op.value === textoInfo
                 );
                 valorInicial = opcionEncontrada ? opcionEncontrada.value : "";
             }
@@ -59,22 +60,24 @@ function ProfileCardInfo({ title, info, infoExtra, onSave, inputType = "text", o
                         />
                     )
                 ) : (
-                    <p>{info} {infoExtra}</p>
+                    <p>{textoInfo} {infoExtra}</p>
                 )}
             </div>
-            <div>
-                {isEditing && (
-                    <button
-                        className="profile-card-button cancel"
-                        onClick={() => setIsEditing(false)}
-                    >
-                        Cancelar
+            {(onSave || onCustomEdit) && (
+                <div>
+                    {isEditing && (
+                        <button
+                            className="profile-card-button cancel"
+                            onClick={() => setIsEditing(false)}
+                        >
+                            Cancelar
+                        </button>
+                    )}
+                    <button className="profile-card-button" onClick={handleButtonClick}>
+                        {isEditing ? "Guardar" : "Editar"}
                     </button>
-                )}
-                <button className="profile-card-button" onClick={handleButtonClick}>
-                    {isEditing ? "Guardar" : "Editar"}
-                </button>
-            </div>
+                </div>
+            )}
         </article>
     );
 }

@@ -1,4 +1,4 @@
-import { useState, createContext, useContext, useEffect } from "react";
+import { useState, createContext, useContext, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { authApi } from "../services/api";
 
@@ -17,32 +17,33 @@ export const AuthProvider = ({ children }) => {
         return data ? JSON.parse(data) : null;
     });
 
-    const actualizarPersonaLocal = (nuevosDatos) => {
+    const actualizarPersonaLocal = useCallback((nuevosDatos) => {
         setPersona(nuevosDatos);
         localStorage.setItem("persona", JSON.stringify(nuevosDatos));
-    };
+    }, []);
 
     // 1. NUEVA FUNCIÓN: Para limpiar todo si el token muere o el usuario sale manual
-    const logout = () => {
+    const logout = useCallback(() => {
         localStorage.removeItem("token");
         localStorage.removeItem("persona");
         localStorage.removeItem("idUsuarioLogueado");
         setPersona(null);
         navigate("/login"); // o "/" dependiendo de tus rutas
-    };
+    }, [navigate]);
 
     // 2. NUEVO EFECTO: Valida la sesión en segundo plano al abrir la app
     useEffect(() => {
         const verificarSesion = async () => {
             const userId = localStorage.getItem("idUsuarioLogueado");
+            const tokenGuardado = localStorage.getItem("token");
 
-            if (token && userId) {
+            if (tokenGuardado && userId) {
                 try {
                     // Le pedimos al backend los datos más recientes del usuario.
                     // Si el token expiró, esto va a fallar y saltar al catch.
                     const response = await authApi.get(`/personas/${userId}`);
                     actualizarPersonaLocal(response.data);
-                } catch (err) {
+                } catch {
                     console.error("La sesión expiró o el token es inválido.");
                     logout(); // Deslogueo automático por seguridad
                 }
@@ -50,7 +51,7 @@ export const AuthProvider = ({ children }) => {
         };
 
         verificarSesion();
-    }, []); // Se ejecuta solo una vez al cargar la app
+    }, [actualizarPersonaLocal, logout]); // Se ejecuta solo una vez al cargar la app
 
     const login = async (email, password) => {
         setLoading(true);
@@ -64,7 +65,7 @@ export const AuthProvider = ({ children }) => {
 
             setPersona(response.data.perfil); // Actualizamos el estado al instante
             navigate("/dashboard");
-        } catch (err) {
+        } catch {
             setError("Credenciales inválidas. Por favor, intentá de nuevo.");
         } finally {
             setLoading(false);
@@ -82,11 +83,11 @@ export const AuthProvider = ({ children }) => {
                 apellido: apellido,
                 email: email,
                 password: password,
-                pesoInicial: pesoFormulario
+                pesoInicial: pesoFormulario ?? null
             });
             return true;
         } catch (err) {
-            setError(err.response?.data?.message || "Error al registrar el usuario");
+            setError(err.response?.data?.mensaje || "Error al registrar el usuario");
             return false;
         } finally {
             setLoading(false);
@@ -100,6 +101,9 @@ export const AuthProvider = ({ children }) => {
     );
 };
 
+// El hook se exporta junto al provider a propósito: separarlo obligaría a
+// partir los imports de toda la app.
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
     return useContext(AuthContext);
 };

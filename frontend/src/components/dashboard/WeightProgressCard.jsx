@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "../../hooks/useAuth";
-import WeightChart from "./WeightChart.jsx";
 import { Link } from "react-router-dom";
 import { authApi } from "../../services/api.js";
+
+// recharts es pesado: se carga solo cuando se muestra el panel.
+const WeightChart = lazy(() => import("./WeightChart.jsx"));
 
 function WeightProgressCard() {
     const { persona } = useAuth();
     const [historialPesos, setHistorialPesos] = useState([]);
 
-    const pesoInicial = persona?.pesoInicial || 0;
+    // Peso inicial nullable: si no lo cargó, no lo mostramos como 0 kg
+    const pesoInicial = persona?.pesoInicial ?? null;
 
     // 1. Calculamos la fecha de inicio una sola vez acá arriba
     const fechaInicioObj = persona?.fechaRegistro ? new Date(persona.fechaRegistro) : new Date();
@@ -16,20 +19,24 @@ function WeightProgressCard() {
         ? fechaInicioObj.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
         : 'Inicio';
 
-    // 2. Sincronizamos el peso actual mirando siempre el último dato del gráfico
-    const pesoActual = historialPesos.length > 0
+    // 2. Priorizamos el peso actual del contexto global (se actualiza al editar el perfil)
+    const ultimoPesoHistorial = historialPesos.length > 0
         ? historialPesos[historialPesos.length - 1].peso
-        : (persona?.pesoActual || 0);
+        : null;
+    const pesoActual = persona?.pesoActual ?? ultimoPesoHistorial ?? pesoInicial;
 
-    const valorProgreso = pesoActual - pesoInicial;
-    const signo = valorProgreso > 0 ? "+" : "";
-    const progresoFormateado = `${signo}${valorProgreso.toFixed(1)}`;
+    const diferencia = pesoInicial != null && pesoActual != null
+        ? pesoActual - pesoInicial
+        : null;
+    const progresoFormateado = diferencia != null
+        ? `${diferencia > 0 ? "+" : ""}${diferencia.toFixed(1)}`
+        : "—";
 
-    const calcularProgreso = (pesoInicial, pesoActual, meta) => {
-        if (!meta || pesoInicial === meta) return 0;
+    const calcularProgreso = (inicial, actual, meta) => {
+        if (!meta || inicial == null || actual == null || inicial === meta) return 0;
 
-        const distanciaTotal = meta - pesoInicial;
-        const distanciaRecorrida = pesoActual - pesoInicial;
+        const distanciaTotal = meta - inicial;
+        const distanciaRecorrida = actual - inicial;
 
         let porcentaje = (distanciaRecorrida / distanciaTotal) * 100;
         return Math.min(Math.max(Math.round(porcentaje), 0), 100);
@@ -37,11 +44,13 @@ function WeightProgressCard() {
 
     useEffect(() => {
         const fetchHistorial = async () => {
+            if (!persona?.id) return;
+
             try {
                 const response = await authApi.get(`/personas/${persona.id}/historial-peso`);
 
                 const dataAgrupada = response.data.reduce((acc, registro) => {
-                    // ACÁ ESTABA EL ERROR: Ahora sí sacamos la fecha de CADA registro del historial
+                    // Sacamos la fecha de CADA registro del historial
                     const fechaObj = new Date(registro.fecha);
                     const fechaCorta = fechaObj.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
 
@@ -55,10 +64,14 @@ function WeightProgressCard() {
                     return acc;
                 }, []);
 
-                const historialCompleto = [
-                    { fecha: fechaInicioFormateada, peso: pesoInicial },
-                    ...dataAgrupada
-                ];
+                const historialCompleto = [];
+
+                // Solo agregamos el punto inicial si realmente existe y es mayor a 0
+                if (pesoInicial != null && Number(pesoInicial) > 0) {
+                    historialCompleto.push({ fecha: fechaInicioFormateada, peso: pesoInicial });
+                }
+
+                historialCompleto.push(...dataAgrupada);
 
                 setHistorialPesos(historialCompleto);
 
@@ -67,7 +80,8 @@ function WeightProgressCard() {
             }
         };
 
-        if (persona?.id) fetchHistorial();
+        // Se vuelve a pedir el historial cada vez que cambia el perfil (incluido pesoActual)
+        fetchHistorial();
     }, [persona, pesoInicial, fechaInicioFormateada]);
 
     return (
@@ -76,11 +90,11 @@ function WeightProgressCard() {
 
             <div className="weight-content">
                 <div className="weight-data">
-                    <p>Peso inicial: <strong className="strong-progress">{pesoInicial} kg</strong></p>
-                    <p>Peso actual: <strong className="strong-progress">{pesoActual} kg</strong></p>
+                    <p>Peso inicial: <strong className="strong-progress">{pesoInicial != null ? `${pesoInicial} kg` : "No ingresaste"}</strong></p>
+                    <p>Peso actual: <strong className="strong-progress">{pesoActual != null ? `${pesoActual} kg` : "No ingresaste"}</strong></p>
 
                     {/* Volvemos a tu clase original para mantener la neutralidad de la métrica */}
-                    <p>Diferencia de peso: <strong className="strong-progress">{progresoFormateado} kg</strong></p>
+                    <p>Diferencia de peso: <strong className="strong-progress">{diferencia != null ? `${progresoFormateado} kg` : "—"}</strong></p>
 
                     <p>
                         Meta: <strong className="strong-progress">
@@ -90,7 +104,9 @@ function WeightProgressCard() {
                     </p>
                 </div>
 
-                <WeightChart historialPesos={historialPesos} />
+                <Suspense fallback={<div className="custom-weight-chart" aria-hidden="true" />}>
+                    <WeightChart historialPesos={historialPesos} />
+                </Suspense>
             </div>
 
             <div className="progress-bar">

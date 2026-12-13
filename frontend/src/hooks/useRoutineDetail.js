@@ -33,7 +33,7 @@ export const useRoutineDetail = (id) => {
                     duracion: `${tiempoEstimado} min`,
                     routineId: data.id
                 });
-            } catch (err) {
+            } catch {
                 setError("Ocurrió un error al cargar la rutina.");
             } finally {
                 setLoading(false);
