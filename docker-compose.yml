@@ -97,7 +97,7 @@ services:
     build:
       context: frontend
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:9000}
+        VITE_API_URL: ${VITE_API_URL:-/api}
     ports:
       - "${FRONTEND_PORT:-8088}:80"
     depends_on:

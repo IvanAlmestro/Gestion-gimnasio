@@ -106,7 +106,7 @@ docker compose up --build
 - Gateway: <http://localhost:9000>
 - MySQL no se publica al host; solo es accesible dentro de la red de Compose.
 - Los puertos se cambian con `GATEWAY_PORT` y `FRONTEND_PORT`.
-- `VITE_API_URL` se hornea en build: si cambia el puerto público del gateway, hay que reconstruir la imagen del frontend con el nuevo valor.
+- `VITE_API_URL` se hornea en build: en Compose vale `/api` por defecto (mismo origen vía Nginx); si el frontend pega directo al gateway, hay que reconstruir con su URL pública.
 - Todos los servicios tienen healthcheck contra `/actuator/health` y `restart: unless-stopped`.
 
 Bajar el stack y borrar datos:
@@ -114,6 +114,18 @@ Bajar el stack y borrar datos:
 ```bash
 docker compose down -v
 ```
+
+## Demo pública en un comando (gratis)
+
+```bash
+bash scripts/demo.sh
+```
+
+- Levanta el stack con Docker Compose y lo publica con un **túnel rápido de Cloudflare** (sin cuenta ni tarjeta). La primera vez descarga `cloudflared` en `.tools/` (ignorado por git).
+- Al final imprime una URL `https://...trycloudflare.com`: esa es la demo, con frontend y API en el mismo origen (Nginx expone `/api/` y lo proxea al gateway).
+- La URL cambia cada vez que se reinicia el túnel y tu máquina tiene que estar prendida.
+- `Ctrl+C` cierra el túnel; el stack sigue corriendo. Para apagarlo: `docker compose down`.
+- Si existe un `.env` se respeta; si no, se usa un `JWT_SECRET` solo para la demo.
 
 ## Deploy
 

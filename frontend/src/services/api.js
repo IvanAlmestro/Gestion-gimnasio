@@ -1,10 +1,13 @@
 import axios from "axios";
 
 // 1. Instancia ÚNICA apuntando al API Gateway.
-// En desarrollo cae a localhost; en producción se define VITE_API_URL.
-const apiClient = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "http://localhost:9000"
-});
+// - En desarrollo local (sin VITE_API_URL) cae a localhost:9000.
+// - En la demo con Nginx, VITE_API_URL es "/api" y Nginx quita el prefijo.
+// - En Vercel se define la URL pública del gateway.
+const apiUrl = import.meta.env.VITE_API_URL;
+const baseURL = apiUrl === undefined ? "http://localhost:9000" : apiUrl;
+
+const apiClient = axios.create({ baseURL });
 
 // 2. Interceptor de REQUEST (Inyecta el token para todas las peticiones)
 apiClient.interceptors.request.use(

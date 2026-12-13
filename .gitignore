@@ -38,3 +38,6 @@ build/
 .env.*
 !.env.example
 !**/.env.example
+
+### Herramientas descargadas por scripts/demo.sh ###
+.tools/

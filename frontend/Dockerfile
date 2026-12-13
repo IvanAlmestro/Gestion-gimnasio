@@ -8,7 +8,8 @@ RUN npm ci
 COPY . .
 
 # La URL del gateway se hornea en el bundle en tiempo de build.
-ARG VITE_API_URL=http://localhost:9000
+# "/api" = mismo origen: Nginx quita el prefijo y proxea al gateway.
+ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 
 RUN npm run build
