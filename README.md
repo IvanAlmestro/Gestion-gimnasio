@@ -115,6 +115,28 @@ Bajar el stack y borrar datos:
 docker compose down -v
 ```
 
+## Deploy
+
+### Frontend en Vercel (gratis)
+
+1. Importá el repo en Vercel y configurá:
+   - **Root Directory**: `frontend`
+   - **Framework Preset**: Vite
+   - **Environment Variable**: `VITE_API_URL=https://<url-publica-del-gateway>`
+2. `frontend/vercel.json` ya incluye el rewrite SPA (refrescar `/rutinas` no da 404).
+3. Agregá el dominio de Vercel a `FRONTEND_ORIGIN` del gateway. Admite varios separados por coma, útil para los deploys de preview: `https://app.vercel.app,https://app-git-main.vercel.app`.
+4. Cada cambio de `VITE_API_URL` requiere redeploy (se hornea en el bundle).
+
+> GitHub Pages también puede servir el frontend, pero necesita `base` en Vite y un `404.html` copia de `index.html` para el routing. Vercel es más simple para una SPA.
+
+### Backend
+
+- **Opción A (VPS):** clonar el repo y usar `docker compose` como en la sección anterior, con un proxy TLS (Caddy, Nginx + Certbot o Cloudflare) delante.
+- **Opción B (PaaS):** desplegar persona, rutina y gateway como servicios separados (Render, Railway, Fly.io, Koyeb) con un MySQL gestionado. Los tres ya leen el puerto de `PORT` cuando la plataforma lo inyecta.
+- **HTTPS obligatorio**: Vercel sirve por HTTPS, así que el gateway debe ser accesible por HTTPS para evitar contenido mixto. Un túnel (Cloudflare Tunnel) sirve para arrancar sin pagar hosting.
+- Definir las variables de la tabla anterior y `SPRING_PROFILES_ACTIVE=prod` para que el arranque falle si falta alguna.
+- Promover el primer admin del catálogo por SQL (ver Seguridad).
+
 ## Seguridad
 
 - JWT HS256 con claim `id` de la persona. Persona lo emite; persona, rutina y gateway lo validan (defensa en profundidad).

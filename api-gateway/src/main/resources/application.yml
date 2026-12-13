@@ -1,5 +1,6 @@
 server:
-  port: 9000
+  # En plataformas (Render, Railway, Fly) se usa el PORT inyectado.
+  port: ${PORT:9000}
 
 spring:
   application:
