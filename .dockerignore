@@ -1,0 +1,14 @@
+# Archivos que no deben viajar al contexto de build de Docker.
+.git
+.gitignore
+.github
+.idea
+.vscode
+**/target
+frontend/node_modules
+frontend/dist
+frontend/src/assets/tsetup-x64.6.8.2.exe
+*.log
+.env
+.env.*
+!.env.example
