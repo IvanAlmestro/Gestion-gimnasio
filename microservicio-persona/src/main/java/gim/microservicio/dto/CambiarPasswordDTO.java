@@ -1,27 +1,18 @@
 package gim.microservicio.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class CambiarPasswordDTO {
 
-    private String passwordActual;
-    private String nuevaPassword;
+    @NotBlank(message = "La contraseña actual es obligatoria")
+    private String contrasenaActual;
 
-    // Constructores vacíos y con parámetros (o usá @Data si tenés Lombok)
-    public CambiarPasswordDTO() {}
-
-    public String getPasswordActual() {
-        return passwordActual;
-    }
-
-    public void setPasswordActual(String passwordActual) {
-        this.passwordActual = passwordActual;
-    }
-
-    public String getNuevaPassword() {
-        return nuevaPassword;
-    }
-
-    public void setNuevaPassword(String nuevaPassword) {
-        this.nuevaPassword = nuevaPassword;
-    }
+    @NotBlank(message = "La nueva contraseña es obligatoria")
+    @Size(min = 6, message = "La nueva contraseña debe tener al menos 6 caracteres")
+    private String nuevaContrasena;
 }

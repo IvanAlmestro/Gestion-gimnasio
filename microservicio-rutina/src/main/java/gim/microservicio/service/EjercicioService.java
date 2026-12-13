@@ -2,12 +2,12 @@ package gim.microservicio.service;
 
 import gim.microservicio.dto.EjercicioDTO;
 import gim.microservicio.entity.Ejercicio;
+import gim.microservicio.exception.custom.EjercicioNotFoundException;
 import gim.microservicio.repository.EjercicioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class EjercicioService {
@@ -22,7 +22,7 @@ public class EjercicioService {
     }
     public EjercicioDTO obtenerEjercicio(Long id) {
         Ejercicio ejercicio = ejercicioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("No existe ejercicio con ese ID"));
+                .orElseThrow(() -> new EjercicioNotFoundException("No existe ejercicio con ese ID"));
 
         return new EjercicioDTO(ejercicio);
     }
@@ -33,12 +33,12 @@ public class EjercicioService {
         if (ejercicioRepository.existsById(id)) {
             ejercicioRepository.deleteById(id);
         } else {
-            throw new RuntimeException("No existe ejercicio con ese ID");
+            throw new EjercicioNotFoundException("No existe ejercicio con ese ID");
         }
     }
     public Ejercicio actualizarEjercicio(Long id, Ejercicio ejercicioActualizado) {
         Ejercicio ejercicio = ejercicioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Ejercicio no encontrado"));
+                .orElseThrow(() -> new EjercicioNotFoundException("Ejercicio no encontrado"));
 
         ejercicio.setNombre(ejercicioActualizado.getNombre());
         ejercicio.setSeries(ejercicioActualizado.getSeries());
