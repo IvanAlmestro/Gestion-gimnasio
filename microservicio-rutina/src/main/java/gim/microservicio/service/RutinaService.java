@@ -62,6 +62,7 @@ public class RutinaService {
         return dto;
     }
 
+    @Transactional(readOnly = true)
     public List<RutinaDTO> obtenerRutinasUsuario(Long idUsuario) {
         List<Rutina> rutinas = rutinaRepository.findByIdUsuario(idUsuario); // O como se llame tu método del repo
 
@@ -148,6 +149,7 @@ public class RutinaService {
         return entity;
     }
 
+    @Transactional
     public RutinaDTO actualizarRutina(ActualizarRutinaDTO datos, Long id, Long usuarioId){
         Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
 
@@ -194,6 +196,7 @@ public class RutinaService {
         rutinaRepository.saveAll(todasLasRutinas);
     }
 
+    @Transactional(readOnly = true)
     public RutinaDTO obtenerRutinaActiva(Long idUsuario) {
         // 1. Buscamos la rutina activa. Si no hay ninguna, devolvemos null
         Rutina rutinaActiva = rutinaRepository.findByIdUsuarioAndActivaTrue(idUsuario)
