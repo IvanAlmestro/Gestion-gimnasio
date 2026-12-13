@@ -1,12 +1,13 @@
 package gim.microservicio.config;
 
 import gim.microservicio.security.JWTFilter;
-import jakarta.servlet.http.HttpServletResponse;
+import gim.microservicio.security.RestErrorWriter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -29,26 +30,26 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/personas/login",
                                 "/personas/register",
-                                "/error"
-                                /*"/personas/**" */
+                                "/error",
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/actuator/info"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
-                // ELIMINO la línea de .cors(cors -> {})
-                // ELIMINO el permitAll para OPTIONS (lo ataja el gateway)
-
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->
-                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "No autenticado")
-                        )
+                                RestErrorWriter.escribir(response, HttpStatus.UNAUTHORIZED, "No autenticado"))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                RestErrorWriter.escribir(response, HttpStatus.FORBIDDEN, "Acceso denegado"))
                 );
 
         return http.build();
-    }}
-
+    }
+}

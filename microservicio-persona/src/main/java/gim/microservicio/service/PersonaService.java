@@ -5,6 +5,7 @@ import gim.microservicio.entity.HistorialPeso;
 import gim.microservicio.entity.Persona;
 import gim.microservicio.exception.custom.DuplicateEmailException;
 import gim.microservicio.exception.custom.InvalidCredentialsException;
+import gim.microservicio.exception.custom.PasswordIncorrectaException;
 import gim.microservicio.exception.custom.PersonaNotFoundException;
 import gim.microservicio.repository.HistorialPesoRepository;
 import gim.microservicio.repository.PersonaRepository;
@@ -83,16 +84,16 @@ public class PersonaService {
         return new PersonaPerfilDTO(pActualizada);
     }
     public void cambiarContrasena(Long usuarioId, CambiarPasswordDTO dto) {
-        Persona persona= personaRepository.findById(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Persona persona = personaRepository.findById(usuarioId)
+                .orElseThrow(() -> new PersonaNotFoundException("Usuario no encontrado"));
 
-        // 1. Verificás que la contraseña actual coincida con la de la base de datos
-        if (!passwordEncoder.matches(dto.getPasswordActual(), persona.getPassword())) {
-            throw new RuntimeException("La contraseña actual es incorrecta");
+        // 1. Verificamos que la contraseña actual coincida con la almacenada (BCrypt)
+        if (!passwordEncoder.matches(dto.getContrasenaActual(), persona.getPassword())) {
+            throw new PasswordIncorrectaException("La contraseña actual es incorrecta");
         }
 
-        // 2. Encriptás la nueva y la guardás
-        persona.setPassword(passwordEncoder.encode(dto.getNuevaPassword()));
+        // 2. Encriptamos la nueva contraseña antes de guardarla
+        persona.setPassword(passwordEncoder.encode(dto.getNuevaContrasena()));
         personaRepository.save(persona);
     }
     public void eliminarPersona(Long id){

@@ -37,5 +37,9 @@ public class Persona {
 
     private LocalDate fechaRegistro;
 
+    // USER por defecto; ADMIN puede administrar el catálogo de ejercicios.
+    @Column(nullable = false, length = 20)
+    private String rol = "USER";
+
 
 }

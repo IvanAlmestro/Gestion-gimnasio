@@ -2,11 +2,14 @@ package gim.microservicio.controller;
 
 import gim.microservicio.dto.*;
 import gim.microservicio.entity.HistorialPeso;
+import gim.microservicio.exception.custom.AccesoDenegadoException;
 import gim.microservicio.repository.HistorialPesoRepository;
+import gim.microservicio.security.UsuarioAutenticado;
 import gim.microservicio.service.PersonaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -25,14 +28,12 @@ public class PersonaController {
         this.pesoRepository = pesoRepository;
     }
 
-    @GetMapping
-    public ResponseEntity<List<PersonaPerfilDTO>> obtenerPersonas(){
-        return ResponseEntity.ok(service.obtenerPersonas());
-    }
-
     //aclaracion: otro posible nombre seria obtenerPersonaPorID
     @GetMapping("/{id}")
-    public ResponseEntity<PersonaPerfilDTO> obtenerPerfil(@PathVariable Long id){
+    public ResponseEntity<PersonaPerfilDTO> obtenerPerfil(
+            @AuthenticationPrincipal UsuarioAutenticado usuario,
+            @PathVariable Long id){
+        verificarPropietario(usuario, id);
         return ResponseEntity.ok(service.obtenerPerfil(id));
     }
 
@@ -50,36 +51,40 @@ public class PersonaController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PersonaPerfilDTO> actualizarPerfil(@PathVariable Long id, @RequestBody ActualizarPerfilDTO datos){
-
-        return ResponseEntity.ok(service.actualizarPerfil(id, datos)) ;
+    public ResponseEntity<PersonaPerfilDTO> actualizarPerfil(
+            @AuthenticationPrincipal UsuarioAutenticado usuario,
+            @PathVariable Long id,
+            @Valid @RequestBody ActualizarPerfilDTO datos){
+        verificarPropietario(usuario, id);
+        return ResponseEntity.ok(service.actualizarPerfil(id, datos));
     }
 
     @PutMapping("/{id}/password")
     public ResponseEntity<Map<String, String>> cambiarPassword(
+            @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id,
-            @RequestBody CambiarPasswordDTO dto) {
+            @Valid @RequestBody CambiarPasswordDTO dto) {
+        verificarPropietario(usuario, id);
 
-        try {
-            // Llamás al método que ya armaste en el Service
-            service.cambiarContrasena(id, dto);
+        service.cambiarContrasena(id, dto);
 
-            // Si no hay errores, devolvemos un 200 OK con un mensaje JSON
-            return ResponseEntity.ok(Collections.singletonMap("mensaje", "Contraseña actualizada exitosamente"));
-
-        } catch (RuntimeException e) {
-            // Si el service tira error (ej: "Contraseña actual incorrecta"), mandamos un 400 Bad Request
-            return ResponseEntity.badRequest().body(Collections.singletonMap("error", e.getMessage()));
-        }
+        return ResponseEntity.ok(Collections.singletonMap("mensaje", "Contraseña actualizada exitosamente"));
     }
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminarPersona(@PathVariable Long id){
+    public ResponseEntity<Void> eliminarPersona(
+            @AuthenticationPrincipal UsuarioAutenticado usuario,
+            @PathVariable Long id){
+        verificarPropietario(usuario, id);
         service.eliminarPersona(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/historial-peso")
-    public ResponseEntity<List<HistorialPesoDTO>> obtenerHistorialPeso(@PathVariable Long id){
+    public ResponseEntity<List<HistorialPesoDTO>> obtenerHistorialPeso(
+            @AuthenticationPrincipal UsuarioAutenticado usuario,
+            @PathVariable Long id){
+        verificarPropietario(usuario, id);
 
         List<HistorialPeso> historial = pesoRepository.findByPersonaIdOrderByFechaAsc(id);
 
@@ -93,5 +98,10 @@ public class PersonaController {
         return ResponseEntity.ok(historialDTO);
     }
 
-}
+    private void verificarPropietario(UsuarioAutenticado usuario, Long id) {
+        if (usuario == null || !usuario.id().equals(id)) {
+            throw new AccesoDenegadoException("No tenés permiso para acceder a este perfil");
+        }
+    }
 
+}
