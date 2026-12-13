@@ -2,13 +2,18 @@ package gim.microservicio.service;
 
 import gim.microservicio.dto.*;
 import gim.microservicio.entity.*;
+import gim.microservicio.exception.custom.AccesoDenegadoException;
+import gim.microservicio.exception.custom.EjercicioNotFoundException;
 import gim.microservicio.exception.custom.PersonaNotFoundException;
 import gim.microservicio.exception.custom.RutinaNotFoundException;
 import gim.microservicio.repository.EjercicioRepository;
 import gim.microservicio.repository.RegistroEntrenamientoRepository;
 import gim.microservicio.repository.RutinaRepository;
+import gim.microservicio.repository.SerieRealizadaRepository;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.data.jpa.repository.support.SimpleJpaRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -21,36 +26,40 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class RutinaService {
 
+    private static final Logger log = LoggerFactory.getLogger(RutinaService.class);
+
     private RutinaRepository rutinaRepository;
     private EjercicioRepository ejercicioRepository;
     private RegistroEntrenamientoRepository registroRepository;
+    private SerieRealizadaRepository serieRepository;
     private final RestTemplate restTemplate;
 
+    @Value("${persona.service.url:http://localhost:8080}")
+    private String personaServiceUrl;
+
     public RutinaService(RutinaRepository rutinaRepository, RestTemplate restTemplate,
-                         EjercicioRepository ejercicioRepository, RegistroEntrenamientoRepository registroRepository) {
+                         EjercicioRepository ejercicioRepository, RegistroEntrenamientoRepository registroRepository,
+                         SerieRealizadaRepository serieRepository) {
         this.registroRepository = registroRepository;
         this.ejercicioRepository =ejercicioRepository;
         this.rutinaRepository = rutinaRepository;
+        this.serieRepository = serieRepository;
         this.restTemplate = restTemplate;
     }
 
-    public List<RutinaDTO> obtenerRutinas(){
-        List<Rutina> rutinas = rutinaRepository.findAll();
-        return rutinas.stream()
-                .map(RutinaDTO::new)
-                .toList();
-    }
-
     @Transactional(readOnly = true)
-    public RutinaDTO obtenerRutina(Long id){
-        Rutina rutina = rutinaRepository.findById(id)
-                .orElseThrow(() -> new RutinaNotFoundException("No existe rutina con ese ID"));
+    public RutinaDTO obtenerRutina(Long id, Long usuarioId){
+        Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
 
-        return new RutinaDTO(rutina);
+        RutinaDTO dto = new RutinaDTO(rutina);
+        enriquecerUltimoRegistro(dto, rutina.getIdUsuario());
+        return dto;
     }
 
     public List<RutinaDTO> obtenerRutinasUsuario(Long idUsuario) {
@@ -61,11 +70,15 @@ public class RutinaService {
             if (rutina.isActiva()) {
                 dto.setProximoDiaIndice(calcularProximoDia(idUsuario, rutina));
             }
+            enriquecerUltimoRegistro(dto, idUsuario);
             return dto;
         }).toList();
     }
     public RutinaDTO crearRutina(CrearRutinaDTO datos){
-        String url = "http://localhost:8080/personas/" + datos.getIdUsuario();
+        String baseUrl = personaServiceUrl.endsWith("/")
+                ? personaServiceUrl.substring(0, personaServiceUrl.length() - 1)
+                : personaServiceUrl;
+        String url = baseUrl + "/personas/" + datos.getIdUsuario();
         try{
             // 1. Extraemos el token que mandó el usuario en la petición original (desde el Gateway/Frontend)
             HttpEntity<String> entity = getStringHttpEntity();
@@ -74,7 +87,8 @@ public class RutinaService {
             restTemplate.exchange(url, HttpMethod.GET, entity, Object.class);
 
         } catch (Exception e){
-            System.out.println("Error real del RestTemplate: " + e.getMessage());
+            log.warn("No se pudo validar la persona {} al crear la rutina: {}",
+                    datos.getIdUsuario(), e.getMessage());
             throw new PersonaNotFoundException("El usuario con ese ID no existe");
         }
         Rutina rutinaNueva = new Rutina();
@@ -102,7 +116,8 @@ public class RutinaService {
 
                         // Buscamos el libro original en el catálogo
                         Ejercicio ejercicioCatalogo = ejercicioRepository.findById(ejDto.getEjercicioId())
-                                .orElseThrow(() -> new RuntimeException("Ejercicio no encontrado en el catálogo: " + ejDto.getEjercicioId()));
+                                .orElseThrow(() -> new EjercicioNotFoundException(
+                                        "Ejercicio no encontrado en el catálogo: " + ejDto.getEjercicioId()));
 
                         ficha.setEjercicio(ejercicioCatalogo);
 
@@ -133,9 +148,8 @@ public class RutinaService {
         return entity;
     }
 
-    public RutinaDTO actualizarRutina(ActualizarRutinaDTO datos, Long id){
-        Rutina rutina = rutinaRepository.findById(id)
-                .orElseThrow(() -> new RutinaNotFoundException("No existe rutina con ese ID"));
+    public RutinaDTO actualizarRutina(ActualizarRutinaDTO datos, Long id, Long usuarioId){
+        Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
 
         if(datos.getNombre() != null){
             rutina.setNombre(datos.getNombre());
@@ -153,18 +167,15 @@ public class RutinaService {
         return new RutinaDTO(rutinaActualizada);
     }
 
-    public void eliminarRutina(Long id){
-        if(!rutinaRepository.existsById(id)){
-            throw new RutinaNotFoundException("No existe rutina con ese ID");
-        }
-        rutinaRepository.deleteById(id);
+    public void eliminarRutina(Long id, Long usuarioId){
+        Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
+        rutinaRepository.delete(rutina);
     }
     @Transactional
-    public void activarRutina(Long idRutina) {
+    public void activarRutina(Long idRutina, Long usuarioId) {
 
-        // 1. Buscamos la rutina que el usuario tocó
-        Rutina rutinaDestino = rutinaRepository.findById(idRutina)
-                .orElseThrow(() -> new RuntimeException("Rutina no encontrada"));
+        // 1. Buscamos la rutina que el usuario tocó y verificamos que sea suya
+        Rutina rutinaDestino = obtenerRutinaDelUsuario(idRutina, usuarioId);
 
         // 2. Buscamos todas las rutinas que le pertenecen a este mismo usuario
         Long idUsuario = rutinaDestino.getIdUsuario();
@@ -188,11 +199,12 @@ public class RutinaService {
         Rutina rutinaActiva = rutinaRepository.findByIdUsuarioAndActivaTrue(idUsuario)
                 .orElse(null);
 
-        RutinaDTO dto = new RutinaDTO(rutinaActiva);
-
         if (rutinaActiva == null) {
             return null; // Si no hay activa, devolvemos null
         }
+
+        RutinaDTO dto = new RutinaDTO(rutinaActiva);
+
         // 2. Buscamos el último entrenamiento de esta rutina
         RegistroEntrenamiento ultimoRegistro = registroRepository
                 .findTopByUsuarioIdAndRutinaIdOrderByFechaCompletadoDesc(idUsuario, rutinaActiva.getId())
@@ -214,9 +226,58 @@ public class RutinaService {
         }
 
         dto.setProximoDiaIndice(proximoIndice);
+        enriquecerUltimoRegistro(dto, idUsuario);
 
         return dto;
     }
+
+    /**
+     * Completa el campo ultimoRegistro de cada ejercicio con el peso/reps de la
+     * última sesión finalizada por el usuario para esa rutina.
+     */
+    private void enriquecerUltimoRegistro(RutinaDTO dto, Long usuarioId) {
+        if (dto == null || dto.getId() == null || usuarioId == null || dto.getDiasRutina() == null) {
+            return;
+        }
+
+        RegistroEntrenamiento ultimoRegistro = registroRepository
+                .findTopByUsuarioIdAndRutinaIdAndCompletadoTrueOrderByFechaCompletadoDesc(usuarioId, dto.getId())
+                .orElse(null);
+
+        if (ultimoRegistro == null) {
+            return;
+        }
+
+        // Nos quedamos con la primera serie registrada de cada ejercicio (menor número)
+        Map<Long, UltimoRegistroDTO> porEjercicio = serieRepository
+                .findByRegistroEntrenamientoIdOrderByEjercicioDiaIdAscNumeroSerieAsc(ultimoRegistro.getId())
+                .stream()
+                .collect(Collectors.toMap(
+                        serie -> serie.getEjercicioDia().getId(),
+                        UltimoRegistroDTO::new,
+                        (primera, segunda) -> primera
+                ));
+
+        for (DiaRutinaDTO dia : dto.getDiasRutina()) {
+            if (dia.getEjercicios() == null) {
+                continue;
+            }
+            for (EjercicioDiaDTO ejercicio : dia.getEjercicios()) {
+                ejercicio.setUltimoRegistro(porEjercicio.get(ejercicio.getId()));
+            }
+        }
+    }
+
+    private Rutina obtenerRutinaDelUsuario(Long id, Long usuarioId) {
+        Rutina rutina = rutinaRepository.findById(id)
+                .orElseThrow(() -> new RutinaNotFoundException("No existe rutina con ese ID"));
+
+        if (usuarioId == null || !usuarioId.equals(rutina.getIdUsuario())) {
+            throw new AccesoDenegadoException("No tenés permiso para acceder a esta rutina");
+        }
+        return rutina;
+    }
+
     private int calcularProximoDia(Long usuarioId, Rutina rutina) {
         RegistroEntrenamiento ultimoRegistro = registroRepository
                 .findTopByUsuarioIdAndRutinaIdOrderByFechaCompletadoDesc(usuarioId, rutina.getId())

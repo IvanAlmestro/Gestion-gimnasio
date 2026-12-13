@@ -15,6 +15,8 @@ public interface RegistroEntrenamientoRepository extends JpaRepository<RegistroE
 
     Optional<RegistroEntrenamiento> findTopByUsuarioIdAndRutinaIdOrderByFechaCompletadoDesc(Long usuarioId, Long rutinaId);
 
+    Optional<RegistroEntrenamiento> findTopByUsuarioIdAndRutinaIdAndCompletadoTrueOrderByFechaCompletadoDesc(Long usuarioId, Long rutinaId);
+
     long countByUsuarioIdAndCompletadoTrue(Long usuarioId);
 
     List<RegistroEntrenamiento> findByUsuarioIdAndCompletadoTrueOrderByFechaCompletadoDesc(Long usuarioId);

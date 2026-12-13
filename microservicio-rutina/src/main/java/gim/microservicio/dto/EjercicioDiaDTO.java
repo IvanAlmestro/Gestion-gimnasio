@@ -18,6 +18,9 @@ public class EjercicioDiaDTO {
     private Long ejercicioId;
     private String ejercicioNombre;
     private String grupoMuscular;
+    private String descanso;
+    private Integer rir;
+    private UltimoRegistroDTO ultimoRegistro;
 
     public EjercicioDiaDTO(EjercicioDia ficha) {
         this.id = ficha.getId();
@@ -31,6 +34,8 @@ public class EjercicioDiaDTO {
             this.ejercicioId = ficha.getEjercicio().getId();
             this.ejercicioNombre = ficha.getEjercicio().getNombre();
             this.grupoMuscular = ficha.getEjercicio().getGrupoMuscular();
+            this.descanso = ficha.getEjercicio().getDescanso();
+            this.rir = ficha.getEjercicio().getRir();
         }
     }
 }
