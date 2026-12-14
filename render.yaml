@@ -1,0 +1,64 @@
+# Blueprint de Render para el demo público del backend.
+# El frontend va en Vercel y la base es H2 en memoria (perfil "demo"),
+# así que no hace falta ninguna base externa: los datos se reinician solos.
+#
+# Cómo usarlo:
+#   1. Render > New > Blueprint > elegir este repo.
+#   2. Completar las variables marcadas con sync: false:
+#      - JWT_SECRET: el MISMO valor en los tres servicios (openssl rand -base64 48).
+#      - PERSONA_SERVICE_URL / RUTINA_SERVICE_URL: las URLs https://...onrender.com
+#        de los servicios ya creados (se copian del dashboard).
+#      - FRONTEND_ORIGIN: el dominio de Vercel (admite varios separados por coma).
+#   3. Redeploy si cambiaste URLs.
+#
+# Los Free web services de Render se duermen a los 15 min sin tráfico y tardan
+# ~1 min en despertar. Cada workspace tiene 750 horas gratis por mes.
+
+services:
+  - type: web
+    name: limitless-persona
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: .
+    dockerfilePath: ./microservicio-persona/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: JWT_SECRET
+        sync: false
+
+  - type: web
+    name: limitless-rutina
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: .
+    dockerfilePath: ./microservicio-rutina/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: JWT_SECRET
+        sync: false
+      - key: PERSONA_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: limitless-gateway
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerContext: ./api-gateway
+    dockerfilePath: ./api-gateway/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JWT_SECRET
+        sync: false
+      - key: PERSONA_SERVICE_URL
+        sync: false
+      - key: RUTINA_SERVICE_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false

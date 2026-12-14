@@ -15,6 +15,7 @@ public class CorsConfig {
 
     // El frontend puede definir su origen real en producción.
     // Se permite una lista separada por comas: https://app.com,https://admin.app.com
+    // También acepta patrones como https://*.vercel.app para los previews de Vercel.
     @Value("${frontend.origin:http://localhost:5173}")
     private String frontendOrigin;
 
@@ -27,7 +28,7 @@ public class CorsConfig {
                 .filter(origin -> !origin.isEmpty())
                 .toList();
 
-        config.setAllowedOrigins(origins);
+        config.setAllowedOriginPatterns(origins);
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(Arrays.asList("*"));
         config.setAllowCredentials(true);

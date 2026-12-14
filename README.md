@@ -136,18 +136,31 @@ bash scripts/demo.sh
    - **Framework Preset**: Vite
    - **Environment Variable**: `VITE_API_URL=https://<url-publica-del-gateway>`
 2. `frontend/vercel.json` ya incluye el rewrite SPA (refrescar `/rutinas` no da 404).
-3. Agregá el dominio de Vercel a `FRONTEND_ORIGIN` del gateway. Admite varios separados por coma, útil para los deploys de preview: `https://app.vercel.app,https://app-git-main.vercel.app`.
+3. Agregá el dominio de Vercel a `FRONTEND_ORIGIN` del gateway. Admite varios separados por coma y patrones como `https://*.vercel.app` (útil para los deploys de preview).
 4. Cada cambio de `VITE_API_URL` requiere redeploy (se hornea en el bundle).
 
 > GitHub Pages también puede servir el frontend, pero necesita `base` en Vite y un `404.html` copia de `index.html` para el routing. Vercel es más simple para una SPA.
 
-### Backend
+### Backend en Render (gratis)
 
-- **Opción A (VPS):** clonar el repo y usar `docker compose` como en la sección anterior, con un proxy TLS (Caddy, Nginx + Certbot o Cloudflare) delante.
-- **Opción B (PaaS):** desplegar persona, rutina y gateway como servicios separados (Render, Railway, Fly.io, Koyeb) con un MySQL gestionado. Los tres ya leen el puerto de `PORT` cuando la plataforma lo inyecta.
-- **HTTPS obligatorio**: Vercel sirve por HTTPS, así que el gateway debe ser accesible por HTTPS para evitar contenido mixto. Un túnel (Cloudflare Tunnel) sirve para arrancar sin pagar hosting.
-- Definir las variables de la tabla anterior y `SPRING_PROFILES_ACTIVE=prod` para que el arranque falle si falta alguna.
-- Promover el primer admin del catálogo por SQL (ver Seguridad).
+El repo incluye `render.yaml` con los tres servicios. La demo usa el perfil `demo`: H2 en memoria, sin base externa. Los datos se reinician al reiniciar, ideal para un portfolio.
+
+1. Crear cuenta en [render.com](https://render.com) → **New > Blueprint** → elegir el repo. Render lee `render.yaml`.
+2. Completar las variables pedidas:
+   - `JWT_SECRET`: el mismo valor en los tres servicios (`openssl rand -base64 48`).
+   - `PERSONA_SERVICE_URL` y `RUTINA_SERVICE_URL`: las URLs `https://...onrender.com` de cada servicio (aparecen en el dashboard al crearse).
+   - `FRONTEND_ORIGIN`: el dominio de Vercel.
+3. Guardar y esperar el deploy. El healthcheck es `/actuator/health`.
+4. Copiar la URL del gateway (`https://limitless-gateway.onrender.com`) y usarla como `VITE_API_URL` en Vercel.
+
+Cosas a tener en cuenta:
+- Los Free web services se duermen a los 15 minutos sin tráfico y tardan ~1 minuto en despertar. El workspace tiene 750 horas gratis por mes.
+- Render no ofrece MySQL gratis; por eso la demo usa H2. Para datos persistentes, la opción es un VPS con `docker compose` (MySQL incluido).
+- Promover el primer admin del catálogo: en la demo H2 se puede usar la consola o un endpoint propio; por ahora el catálogo se lee con cualquier usuario.
+
+### VPS (datos persistentes)
+
+Clonar el repo y usar `docker compose` como en la sección anterior, con un proxy TLS (Caddy, Nginx + Certbot o Cloudflare) delante. Definir las variables de la tabla y `SPRING_PROFILES_ACTIVE=prod`.
 
 ## Seguridad
 
