@@ -136,30 +136,37 @@ bash scripts/demo.sh
    - **Framework Preset**: Vite
    - **Environment Variable**: `VITE_API_URL=https://<url-publica-del-gateway>`
 2. `frontend/vercel.json` ya incluye el rewrite SPA (refrescar `/rutinas` no da 404).
-3. Agregá el dominio de Vercel a `FRONTEND_ORIGIN` del gateway. Admite varios separados por coma y patrones como `https://*.vercel.app` (útil para los deploys de preview).
+3. `VITE_API_URL` apunta al backend (un solo origen: el backend resuelve CORS).
 4. Cada cambio de `VITE_API_URL` requiere redeploy (se hornea en el bundle).
 
 > GitHub Pages también puede servir el frontend, pero necesita `base` en Vite y un `404.html` copia de `index.html` para el routing. Vercel es más simple para una SPA.
 
-### Backend en Hugging Face Spaces (gratis, recomendado para la demo)
+### Backend en Render free (gratis, sin tarjeta)
 
-El backend completo corre en **un solo contenedor** (persona + rutina + gateway) con H2 en memoria. Los archivos están en `deploy/huggingface/` y el código se clona desde GitHub durante el build, así que **main tiene que estar actualizado**.
+El backend completo corre en **un solo servicio** de 512 MB con H2 en memoria. `deploy/render/` arma un contenedor con persona (8080), rutina (8081) y nginx como router: `/personas/**` va a persona, el resto a rutina. nginx también responde el preflight y refleja el `Origin`, así que los microservicios no necesitan configuración de CORS.
 
-1. Crear cuenta en [huggingface.co](https://huggingface.co) (gratis, sin tarjeta).
-2. **New Space** → nombre (ej. `limitless`) → **SDK: Docker** → plantilla **Blank** → hardware **CPU basic (free)** → Create.
-3. Subir los 3 archivos de `deploy/huggingface/` a la raíz del Space (`Dockerfile`, `start.sh`, `README.md`) desde **Files > Add file > Upload files**.
-4. **Settings > Variables and secrets**:
-   - `JWT_SECRET` (secret): `openssl rand -base64 48`.
-   - `FRONTEND_ORIGIN` (variable): el dominio de Vercel.
-5. El Space se buildea solo y queda en `https://<usuario>-<space>.hf.space`.
-6. En Vercel: `VITE_API_URL=https://<usuario>-<space>.hf.space` y Redeploy.
+Por qué un solo servicio:
+
+- Los *free web services* de Render pueden **enviar** tráfico privado pero no **recibirlo**, por eso el gateway no puede alcanzar a persona/rutina (502).
+- Las 750 horas gratis por mes alcanzan para un único servicio encendido 24/7.
+- Los tres JVM juntos piden ~810 MB; persona + rutina afinados entran en ~390 MB.
+
+Pasos:
+
+1. Render → **New > Web Service** → elegir el repo → **Language: Docker** → **Dockerfile Path**: `deploy/render/Dockerfile` → **Instance Type: Free**.
+2. **Environment**: `JWT_SECRET` = `openssl rand -base64 48`.
+3. **Health Check Path**: `/actuator/health`.
+4. Deploy. Queda en `https://<nombre>.onrender.com`.
+5. En Vercel: `VITE_API_URL=https://<nombre>.onrender.com` y Redeploy.
+6. Opcional: un ping cada 10 minutos (UptimeRobot o cron-job.org) evita que se duerma a los 15 minutos sin tráfico.
 
 Notas:
-- Se duerme tras 48 h sin visitas y despierta solo con la primera visita (puede tardar ~1 min).
-- Los datos se reinician al reiniciar el Space: es una demo, no producción.
+
+- Los datos viven en H2 en memoria: se reinician en cada deploy o reinicio. Es una demo, no producción.
+- El primer arranque tarda un par de minutos; con el ping activo no hay cold start.
 - Para datos persistentes, la opción es un VPS con `docker compose` (MySQL incluido).
 
-> Render free no sirve para este stack: los web services gratuitos no pueden recibir tráfico privado y las llamadas entre servicios por su URL pública fallan con 502.
+> Hugging Face dejó de servir para esto: desde 2026 los Spaces con SDK Docker requieren plan PRO (US$9/mes). `deploy/huggingface/` queda como referencia histórica.
 
 ### VPS (datos persistentes)
 
@@ -256,7 +263,8 @@ Notas:
 ├── microservicio-persona/    # identidad, perfiles y JWT
 ├── microservicio-rutina/     # catálogo, rutinas y registros
 ├── api-gateway/              # Spring Cloud Gateway MVC
-├── deploy/huggingface/       # demo pública: contenedor único para HF Spaces
+├── deploy/render/            # demo pública: contenedor único para Render free
+├── deploy/huggingface/       # alternativa histórica (HF ahora pide plan PRO)
 ├── scripts/demo.sh           # demo local con túnel de Cloudflare
 ├── docker/mysql/init/        # creación de la base rutina en Compose
 ├── docker-compose.yml

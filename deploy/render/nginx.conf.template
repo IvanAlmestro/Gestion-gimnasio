@@ -1,0 +1,98 @@
+# Router del contenedor: nginx reparte por path y resuelve CORS.
+# /personas/**  -> microservicio-persona (8080)
+# resto         -> microservicio-rutina (8081)
+# Se ejecuta con `nginx -c /tmp/nginx.conf`; __PORT__ lo reemplaza start.sh.
+worker_processes 1;
+error_log /dev/stderr warn;
+pid /tmp/nginx.pid;
+
+events {
+    worker_connections 256;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/json;
+    access_log /dev/stdout;
+    server_tokens off;
+
+    client_body_temp_path /tmp/nginx-body;
+    proxy_temp_path       /tmp/nginx-proxy;
+    fastcgi_temp_path     /tmp/nginx-fastcgi;
+    uwsgi_temp_path       /tmp/nginx-uwsgi;
+    scgi_temp_path        /tmp/nginx-scgi;
+
+    # Refleja el Origin que manda el navegador (la demo no usa cookies).
+    map $http_origin $cors_origin {
+        default "";
+        "~."    $http_origin;
+    }
+
+    map $request_method $es_preflight {
+        default 0;
+        OPTIONS 1;
+    }
+
+    upstream persona {
+        server 127.0.0.1:8080;
+        keepalive 8;
+    }
+
+    upstream rutina {
+        server 127.0.0.1:8081;
+        keepalive 8;
+    }
+
+    server {
+        listen __PORT__ default_server;
+        server_name _;
+
+        add_header Access-Control-Allow-Origin  $cors_origin always;
+        add_header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "Authorization, Content-Type, Accept" always;
+        add_header Access-Control-Max-Age 86400 always;
+        add_header Vary Origin always;
+
+        # El preflight se responde acá: los microservicios no tienen CORS.
+        if ($es_preflight) {
+            return 204;
+        }
+
+        location = /healthz {
+            return 200 "ok\n";
+        }
+
+        location /personas {
+            proxy_pass http://persona;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_connect_timeout 15s;
+            proxy_send_timeout 60s;
+            proxy_read_timeout 60s;
+        }
+
+        # Health check de Render.
+        location /actuator {
+            proxy_pass http://persona;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_read_timeout 60s;
+        }
+
+        location / {
+            proxy_pass http://rutina;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_connect_timeout 15s;
+            proxy_send_timeout 60s;
+            proxy_read_timeout 60s;
+        }
+    }
+}
