@@ -141,22 +141,25 @@ bash scripts/demo.sh
 
 > GitHub Pages también puede servir el frontend, pero necesita `base` en Vite y un `404.html` copia de `index.html` para el routing. Vercel es más simple para una SPA.
 
-### Backend en Render (gratis)
+### Backend en Hugging Face Spaces (gratis, recomendado para la demo)
 
-El repo incluye `render.yaml` con los tres servicios. La demo usa el perfil `demo`: H2 en memoria, sin base externa. Los datos se reinician al reiniciar, ideal para un portfolio.
+El backend completo corre en **un solo contenedor** (persona + rutina + gateway) con H2 en memoria. Los archivos están en `deploy/huggingface/` y el código se clona desde GitHub durante el build, así que **main tiene que estar actualizado**.
 
-1. Crear cuenta en [render.com](https://render.com) → **New > Blueprint** → elegir el repo. Render lee `render.yaml`.
-2. Completar las variables pedidas:
-   - `JWT_SECRET`: el mismo valor en los tres servicios (`openssl rand -base64 48`).
-   - `PERSONA_SERVICE_URL` y `RUTINA_SERVICE_URL`: las URLs `https://...onrender.com` de cada servicio (aparecen en el dashboard al crearse).
-   - `FRONTEND_ORIGIN`: el dominio de Vercel.
-3. Guardar y esperar el deploy. El healthcheck es `/actuator/health`.
-4. Copiar la URL del gateway (`https://limitless-gateway.onrender.com`) y usarla como `VITE_API_URL` en Vercel.
+1. Crear cuenta en [huggingface.co](https://huggingface.co) (gratis, sin tarjeta).
+2. **New Space** → nombre (ej. `limitless`) → **SDK: Docker** → plantilla **Blank** → hardware **CPU basic (free)** → Create.
+3. Subir los 3 archivos de `deploy/huggingface/` a la raíz del Space (`Dockerfile`, `start.sh`, `README.md`) desde **Files > Add file > Upload files**.
+4. **Settings > Variables and secrets**:
+   - `JWT_SECRET` (secret): `openssl rand -base64 48`.
+   - `FRONTEND_ORIGIN` (variable): el dominio de Vercel.
+5. El Space se buildea solo y queda en `https://<usuario>-<space>.hf.space`.
+6. En Vercel: `VITE_API_URL=https://<usuario>-<space>.hf.space` y Redeploy.
 
-Cosas a tener en cuenta:
-- Los Free web services se duermen a los 15 minutos sin tráfico y tardan ~1 minuto en despertar. El workspace tiene 750 horas gratis por mes.
-- Render no ofrece MySQL gratis; por eso la demo usa H2. Para datos persistentes, la opción es un VPS con `docker compose` (MySQL incluido).
-- Promover el primer admin del catálogo: en la demo H2 se puede usar la consola o un endpoint propio; por ahora el catálogo se lee con cualquier usuario.
+Notas:
+- Se duerme tras 48 h sin visitas y despierta solo con la primera visita (puede tardar ~1 min).
+- Los datos se reinician al reiniciar el Space: es una demo, no producción.
+- Para datos persistentes, la opción es un VPS con `docker compose` (MySQL incluido).
+
+> Render free no sirve para este stack: los web services gratuitos no pueden recibir tráfico privado y las llamadas entre servicios por su URL pública fallan con 502.
 
 ### VPS (datos persistentes)
 
@@ -253,6 +256,8 @@ Notas:
 ├── microservicio-persona/    # identidad, perfiles y JWT
 ├── microservicio-rutina/     # catálogo, rutinas y registros
 ├── api-gateway/              # Spring Cloud Gateway MVC
+├── deploy/huggingface/       # demo pública: contenedor único para HF Spaces
+├── scripts/demo.sh           # demo local con túnel de Cloudflare
 ├── docker/mysql/init/        # creación de la base rutina en Compose
 ├── docker-compose.yml
 ├── .env.example
