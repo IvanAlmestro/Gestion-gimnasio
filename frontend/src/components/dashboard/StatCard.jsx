@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
-
+import AnimatedNumber from "./AnimatedNumber.jsx";
 
 function StatCard({ icon, title, text, value, label, linkTo }) {
+
+    const esNumero = typeof value === "number";
 
     // Contenido interno de la tarjeta
     const cardContent = (
@@ -20,7 +22,7 @@ function StatCard({ icon, title, text, value, label, linkTo }) {
 
 
             <div className="stat-metric">
-                <strong>{value}</strong>
+                <strong>{esNumero ? <AnimatedNumber value={value} /> : value}</strong>
                 <span>{label}</span>
             </div>
         </>

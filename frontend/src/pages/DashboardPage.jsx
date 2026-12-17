@@ -6,8 +6,21 @@ import NextWorkoutCard from "../components/dashboard/NextWorkoutCard.jsx";
 import SmallInfoCard from "../components/dashboard/SmallInfoCard.jsx";
 import WeightProgressCard from "../components/dashboard/WeightProgressCard.jsx";
 
+const ETIQUETAS_OBJETIVO = {
+    ADAPTACION: "Adaptación",
+    HIPERTROFIA: "Hipertrofia",
+    FUERZA: "Fuerza",
+    DEFINICION: "Definición",
+    RESISTENCIA: "Resistencia",
+    REHABILITACION: "Rehabilitación",
+    MOVILIDAD: "Movilidad",
+};
+
 function DashboardPage() {
     const { rutinas,ejercicios, persona, rutinaActiva,totalEntrenamientos, rachaActual, loading, error } = useDashboard();
+
+    const objetivo = persona?.objetivo;
+    const objetivoTexto = objetivo ? (ETIQUETAS_OBJETIVO[objetivo] || objetivo) : "Sin objetivo asignado";
 
 
 
@@ -33,7 +46,7 @@ function DashboardPage() {
                     icon="💪"
                     title="Ejercicios"
                     text="Actualmente tenés:"
-                    value={ejercicios.length || '0'}
+                    value={ejercicios.length}
                     label={ejercicios.length === 1 ? "ejercicio" : "ejercicios"}
                     linkTo="/ejercicios"
                 />
@@ -54,7 +67,10 @@ function DashboardPage() {
                     <SmallInfoCard
                         icon="🎯"
                         title="Objetivo"
-                        value={persona?.objetivo}
+                        value={objetivoTexto}
+                        empty={!objetivo}
+                        linkTo="/perfil"
+                        hint={objetivo ? "Cambiar en tu perfil →" : "Definí tu objetivo en tu perfil →"}
                     />
 
                     <SmallInfoCard

@@ -1,7 +1,7 @@
 import { useAuth } from "../hooks/useAuth";
 import { useRef, useState } from "react";
 import { authApi } from "../services/api";
-import imgperfil from "../assets/user-img.jpg";
+import imgperfil from "../assets/user-avatar.svg";
 import ProfileCardStats from "../components/profile/ProfileCardStats.jsx";
 import ProfileCardInfo from "../components/profile/ProfileCardInfo.jsx";
 import "../styles/Profile.css";
@@ -87,7 +87,7 @@ function ProfilePage() {
                         </button>
                     </div>
 
-                    <h1>{persona?.nombre|| "Iván"}  {persona?.apellido}</h1>
+                    <h1>{persona?.nombre || "Usuario"}  {persona?.apellido}</h1>
                     <span className="profile-role-badge">Alumno</span>
 
 

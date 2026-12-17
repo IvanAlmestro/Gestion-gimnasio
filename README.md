@@ -115,18 +115,6 @@ Bajar el stack y borrar datos:
 docker compose down -v
 ```
 
-## Demo pública en un comando (gratis)
-
-```bash
-bash scripts/demo.sh
-```
-
-- Levanta el stack con Docker Compose y lo publica con un **túnel rápido de Cloudflare** (sin cuenta ni tarjeta). La primera vez descarga `cloudflared` en `.tools/` (ignorado por git).
-- Al final imprime una URL `https://...trycloudflare.com`: esa es la demo, con frontend y API en el mismo origen (Nginx expone `/api/` y lo proxea al gateway).
-- La URL cambia cada vez que se reinicia el túnel y tu máquina tiene que estar prendida.
-- `Ctrl+C` cierra el túnel; el stack sigue corriendo. Para apagarlo: `docker compose down`.
-- Si existe un `.env` se respeta; si no, se usa un `JWT_SECRET` solo para la demo.
-
 ## Deploy
 
 ### Frontend en Vercel (gratis)
@@ -134,7 +122,7 @@ bash scripts/demo.sh
 1. Importá el repo en Vercel y configurá:
    - **Root Directory**: `frontend`
    - **Framework Preset**: Vite
-   - **Environment Variable**: `VITE_API_URL=https://<url-publica-del-gateway>`
+   - **Environment Variable** (opcional): `VITE_API_URL=https://<url-publica-del-backend>`. Si no se define, producción usa el backend configurado en `frontend/src/services/api.js`.
 2. `frontend/vercel.json` ya incluye el rewrite SPA (refrescar `/rutinas` no da 404).
 3. `VITE_API_URL` apunta al backend (un solo origen: el backend resuelve CORS).
 4. Cada cambio de `VITE_API_URL` requiere redeploy (se hornea en el bundle).
@@ -153,22 +141,20 @@ Por qué un solo servicio:
 
 Pasos:
 
-1. Render → **New > Web Service** → elegir el repo → **Language: Docker** → **Dockerfile Path**: `deploy/render/Dockerfile` → **Instance Type: Free**.
+1. Render → **New > Web Service** → elegir el repo → **Branch**: `main` → **Root Directory**: vacío → **Language: Docker** → **Dockerfile Path**: `deploy/render/Dockerfile` → **Instance Type: Free**.
 2. **Environment**: `JWT_SECRET` = `openssl rand -base64 48`.
 3. **Health Check Path**: `/actuator/health`.
 4. Deploy. Queda en `https://<nombre>.onrender.com`.
 5. En Vercel: `VITE_API_URL=https://<nombre>.onrender.com` y Redeploy.
    Si la variable no está definida, el build de producción usa la URL configurada en
    `frontend/src/services/api.js`; en local sigue cayendo a `localhost:9000`.
-6. Opcional: un ping cada 10 minutos (UptimeRobot o cron-job.org) evita que se duerma a los 15 minutos sin tráfico.
+6. Un ping cada 5 minutos a `/actuator/health` (cron-job.org o UptimeRobot) evita que se duerma a los 15 minutos sin tráfico.
 
 Notas:
 
 - Los datos viven en H2 en memoria: se reinician en cada deploy o reinicio. Es una demo, no producción.
 - El primer arranque tarda un par de minutos; con el ping activo no hay cold start.
 - Para datos persistentes, la opción es un VPS con `docker compose` (MySQL incluido).
-
-> Hugging Face dejó de servir para esto: desde 2026 los Spaces con SDK Docker requieren plan PRO (US$9/mes). `deploy/huggingface/` queda como referencia histórica.
 
 ### VPS (datos persistentes)
 
@@ -216,7 +202,7 @@ npm run build
 Notas:
 
 - Los tests de backend son cargas de contexto (`@SpringBootTest`) con Testcontainers y MySQL 8.4; no usan la base local.
-- El gateway no tiene `spring-boot-starter-test`, por lo que `./mvnw test` allí falla al compilar los tests. Verificarlo con `-DskipTests package`.
+- El gateway no tiene tests propios; se verifica con `-DskipTests package`.
 - No hay tests de frontend ni typecheck; la verificación es `npm run lint` y `npm run build`.
 
 ## CI
@@ -266,8 +252,6 @@ Notas:
 ├── microservicio-rutina/     # catálogo, rutinas y registros
 ├── api-gateway/              # Spring Cloud Gateway MVC
 ├── deploy/render/            # demo pública: contenedor único para Render free
-├── deploy/huggingface/       # alternativa histórica (HF ahora pide plan PRO)
-├── scripts/demo.sh           # demo local con túnel de Cloudflare
 ├── docker/mysql/init/        # creación de la base rutina en Compose
 ├── docker-compose.yml
 ├── .env.example

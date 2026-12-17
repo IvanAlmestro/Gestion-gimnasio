@@ -1,7 +1,7 @@
 import {Link, useLocation} from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.jsx";
 import { Bell } from "lucide-react"; // Reemplazo del emoji por un ícono SVG
-import imgUser from "../assets/user-img.jpg";
+import imgUser from "../assets/user-avatar.svg";
 import "../styles/Header.css";
 import { useState } from "react";
 
@@ -36,7 +36,7 @@ function Header() {
     const fechaMayus = fechaActual.charAt(0).toUpperCase() + fechaActual.slice(1);
 
     // Obtenemos el nombre para reutilizarlo limpio
-    const nombreUsuario = persona?.nombre || "Ivan";
+    const nombreUsuario = persona?.nombre || "Usuario";
 
     return (
         <header className="dashboard-topbar">
