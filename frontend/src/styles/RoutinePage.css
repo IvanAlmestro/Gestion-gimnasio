@@ -97,6 +97,41 @@
     gap: 48px;
 }
 
+.rutinas-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 48px 24px;
+    background: #182235;
+    border: 1px dashed #334155;
+    border-radius: 12px;
+    color: #cbd5e1;
+}
+
+.rutinas-empty-icon {
+    font-size: 2.5rem;
+    line-height: 1;
+}
+
+.rutinas-empty h3 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1.3rem;
+}
+
+.rutinas-empty p {
+    margin: 0;
+    max-width: 420px;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+.rutinas-empty .new-routine-button {
+    margin-top: 8px;
+}
+
 .routine-card {
     position: relative;
     min-height: 220px;

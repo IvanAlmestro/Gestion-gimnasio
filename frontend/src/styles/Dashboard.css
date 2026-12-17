@@ -211,6 +211,116 @@ a.stat-card-link:hover .stat-arrow {
 }
 
 /* ==========================================================================
+   5b. GUÍA DE INICIO (Dashboard sin rutinas)
+   ========================================================================== */
+.onboarding-card {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.12), #182235 55%);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    border-radius: 12px;
+    padding: 26px 30px;
+    margin-bottom: 40px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    animation: card-in 0.45s ease backwards;
+}
+
+.onboarding-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.onboarding-icon {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.onboarding-head h2 {
+    margin: 0 0 4px;
+    font-size: 1.35rem;
+    color: #f8fafc;
+}
+
+.onboarding-head p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 0.95rem;
+}
+
+.onboarding-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    list-style: none;
+    counter-reset: paso;
+    margin: 0 0 22px;
+    padding: 0;
+}
+
+.onboarding-steps li {
+    counter-increment: paso;
+    background: rgba(11, 18, 32, 0.45);
+    border: 1px solid rgba(51, 65, 85, 0.8);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.onboarding-steps li::before {
+    content: counter(paso);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #06b6d4;
+    color: #0b1220;
+    font-weight: 800;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+
+.onboarding-steps strong {
+    color: #f1f5f9;
+    font-size: 0.95rem;
+}
+
+.onboarding-steps span {
+    color: #94a3b8;
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.onboarding-actions {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+
+.onboarding-link {
+    color: #06b6d4;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.onboarding-link:hover {
+    color: #67e8f9;
+    text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+    .onboarding-steps {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* ==========================================================================
    6. SMALL CARDS (Objetivo y Racha)
    ========================================================================== */
 .small-card {
@@ -450,6 +560,7 @@ a.small-card-link:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .onboarding-card,
     .stat-card,
     .next-workout-card,
     .small-card,

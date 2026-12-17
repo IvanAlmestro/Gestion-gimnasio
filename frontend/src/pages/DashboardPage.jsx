@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 import "../styles/Dashboard.css";
 
@@ -30,7 +31,46 @@ function DashboardPage() {
 
     return (
         <section className="dashboard-page">
-            
+
+            {rutinas.length === 0 && (
+                <article className="onboarding-card">
+                    <div className="onboarding-head">
+                        <span className="onboarding-icon" aria-hidden="true">🚀</span>
+                        <div>
+                            <h2>¿Cómo empezar?</h2>
+                            <p>En cuatro pasos ya estás entrenando.</p>
+                        </div>
+                    </div>
+
+                    <ol className="onboarding-steps">
+                        <li>
+                            <strong>Completá tu perfil</strong>
+                            <span>Elegí tu objetivo y tu peso meta.</span>
+                        </li>
+                        <li>
+                            <strong>Creá una rutina</strong>
+                            <span>Agregá ejercicios a cada día.</span>
+                        </li>
+                        <li>
+                            <strong>Activala</strong>
+                            <span>Va a aparecer como próximo entrenamiento.</span>
+                        </li>
+                        <li>
+                            <strong>Entrená y registrá</strong>
+                            <span>Completá tus series y seguí tu racha.</span>
+                        </li>
+                    </ol>
+
+                    <div className="onboarding-actions">
+                        <Link to="/rutinas?nueva=1" className="primary-button">
+                            Crear mi primera rutina
+                        </Link>
+                        <Link to="/perfil" className="onboarding-link">
+                            Completar mi perfil →
+                        </Link>
+                    </div>
+                </article>
+            )}
 
             <div className="dashboard-stats">
                 <StatCard

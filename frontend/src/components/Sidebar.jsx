@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 // Importamos los íconos de Lucide
-import { LayoutDashboard, ClipboardList, Dumbbell, User, LogOut } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Dumbbell, User, LogOut, HelpCircle } from "lucide-react";
+import QuickGuideModal from "./QuickGuideModal.jsx";
 import "../styles/Sidebar.css";
 
 
 function Sidebar() {
     const navigate = useNavigate();
+    const [guiaAbierta, setGuiaAbierta] = useState(false);
 
     const logout = () => {
         localStorage.removeItem("token");
@@ -63,12 +66,23 @@ function Sidebar() {
                     <User size={20} />
                     Perfil
                 </NavLink>
+
+                <button
+                    type="button"
+                    className="sidebar-link sidebar-guide-button"
+                    onClick={() => setGuiaAbierta(true)}
+                >
+                    <HelpCircle size={20} />
+                    Guía rápida
+                </button>
             </nav>
 
             <button className="logout-button" onClick={logout}>
                 <LogOut size={20} />
                 Cerrar Sesión
             </button>
+
+            {guiaAbierta && <QuickGuideModal onClose={() => setGuiaAbierta(false)} />}
         </aside>
     );
 }

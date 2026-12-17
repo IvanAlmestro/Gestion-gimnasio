@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useRutinas } from "../hooks/useRutinas";
 import RoutineCard from "../components/routines/RoutineCard.jsx";
 import "../styles/RoutinePage.css";
@@ -18,8 +19,16 @@ const FILTERS = [
 
 function RutinasPage() {
     const { rutinas,setRutinas, loading, error, deleteRutina, handleActivarRutina}= useRutinas();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [selectedFilter, setSelectedFilter] = useState("TODAS");
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isModalOpen, setIsModalOpen] = useState(() => searchParams.get("nueva") === "1");
+
+    const cerrarModal = () => {
+        setIsModalOpen(false);
+        if (searchParams.has("nueva")) {
+            setSearchParams({}, { replace: true });
+        }
+    };
 
     const filteredRutinas = selectedFilter === "TODAS"
         ? rutinas
@@ -54,17 +63,37 @@ function RutinasPage() {
 
             <p className="rutinas-count">{filteredRutinas.length} {filteredRutinas.length === 1 ? "rutina encontrada" : "rutinas encontradas"}</p>
 
-            <div className="rutinas-grid">
-                {filteredRutinas.map((rutina) => (
-                    <RoutineCard
-                        key={rutina.id || rutina.idRutina}
-                        rutina={rutina}
-                        onDelete={deleteRutina}
-                        handleActivarRutina={handleActivarRutina}
-                    />
-                ))}
-            </div>
-            {isModalOpen && <CreateRoutine onClose={() => setIsModalOpen(false) } onSaveOk={(nuevaRutina) =>setRutinas([...rutinas, nuevaRutina])} />}
+            {filteredRutinas.length === 0 ? (
+                <div className="rutinas-empty">
+                    <span className="rutinas-empty-icon" aria-hidden="true">🏋️</span>
+                    {rutinas.length === 0 ? (
+                        <>
+                            <h3>Todavía no tenés rutinas</h3>
+                            <p>Creá tu primera rutina, agregá ejercicios a cada día y activala para empezar a entrenar.</p>
+                            <button className="new-routine-button" onClick={() => setIsModalOpen(true)}>
+                                + Crear mi primera rutina
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <h3>No hay rutinas con este objetivo</h3>
+                            <p>Probá con otro filtro o creá una nueva rutina.</p>
+                        </>
+                    )}
+                </div>
+            ) : (
+                <div className="rutinas-grid">
+                    {filteredRutinas.map((rutina) => (
+                        <RoutineCard
+                            key={rutina.id || rutina.idRutina}
+                            rutina={rutina}
+                            onDelete={deleteRutina}
+                            handleActivarRutina={handleActivarRutina}
+                        />
+                    ))}
+                </div>
+            )}
+            {isModalOpen && <CreateRoutine onClose={cerrarModal} onSaveOk={(nuevaRutina) =>setRutinas([...rutinas, nuevaRutina])} />}
 
         </section>
 

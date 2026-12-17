@@ -77,6 +77,10 @@ function LoginPage() {
                     <p>¿No tenés cuenta? <Link to="/register" className="text-link">Registrate</Link></p>
                 </div>
 
+                <p className="demo-note">
+                    Demo con datos de prueba: las cuentas y rutinas se reinician cuando se reinicia el servicio.
+                </p>
+
             </div>
         </div>
     );

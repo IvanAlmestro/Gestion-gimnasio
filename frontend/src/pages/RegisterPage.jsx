@@ -57,7 +57,7 @@ function RegisterPage() {
                             <input
                                 type="text"
                                 className="form-input"
-                                placeholder="Ej: Iván"
+                                placeholder="Ej: Juan"
                                 value={nombre}
                                 onChange={(e) => setNombre(e.target.value)}
                                 required
@@ -68,7 +68,7 @@ function RegisterPage() {
                             <input
                                 type="text"
                                 className="form-input"
-                                placeholder="Ej: Almestro"
+                                placeholder="Ej: Pérez"
                                 value={apellido}
                                 onChange={(e) => setApellido(e.target.value)}
                                 required
