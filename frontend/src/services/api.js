@@ -1,11 +1,12 @@
 import axios from "axios";
 
-// 1. Instancia ÚNICA apuntando al API Gateway.
+// 1. Instancia ÚNICA apuntando al backend.
 // - En desarrollo local (sin VITE_API_URL) cae a localhost:9000.
 // - En la demo con Nginx, VITE_API_URL es "/api" y Nginx quita el prefijo.
-// - En Vercel se define la URL pública del gateway.
+// - En producción sin VITE_API_URL usa el contenedor de Render de la demo.
 const apiUrl = import.meta.env.VITE_API_URL;
-const baseURL = apiUrl === undefined ? "http://localhost:9000" : apiUrl;
+const esLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+const baseURL = apiUrl ?? (esLocal ? "http://localhost:9000" : "https://limitless-rp3i.onrender.com");
 
 const apiClient = axios.create({ baseURL });
 
