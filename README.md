@@ -158,6 +158,8 @@ Pasos:
 3. **Health Check Path**: `/actuator/health`.
 4. Deploy. Queda en `https://<nombre>.onrender.com`.
 5. En Vercel: `VITE_API_URL=https://<nombre>.onrender.com` y Redeploy.
+   Si la variable no está definida, el build de producción usa la URL configurada en
+   `frontend/src/services/api.js`; en local sigue cayendo a `localhost:9000`.
 6. Opcional: un ping cada 10 minutos (UptimeRobot o cron-job.org) evita que se duerma a los 15 minutos sin tráfico.
 
 Notas:
