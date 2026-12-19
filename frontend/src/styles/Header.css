@@ -13,6 +13,37 @@
 }
 
 /* Bloque Izquierdo (Saludo y Fecha) */
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.topbar-titles {
+    min-width: 0;
+}
+
+.menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    background: #1e293b;
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.menu-toggle:hover {
+    background: #334155;
+    color: #ffffff;
+}
+
 .topbar-left h1 {
     color: rgb(229 198 88 / 0.87);
     font-size: 24px;

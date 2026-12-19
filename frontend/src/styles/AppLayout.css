@@ -1,12 +1,14 @@
 .app-layout {
     min-height: 100vh;
     display: flex;
+    width: 100%;
     background: radial-gradient(circle at 0% 0%, #162238 0%, #0b1220 100%);
     color: #f8fafc;
 }
 
 .app-main {
     flex: 1;
+    min-width: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -14,5 +16,7 @@
 
 .app-content {
     flex: 1;
+    width: 100%;
+    min-width: 0;
     padding: 40px 80px;
 }

@@ -203,8 +203,13 @@
 
 .alumno-datos-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
+    align-items: stretch;
+}
+
+.alumno-datos-grid .profile-card-info {
+    height: 100%;
 }
 
 .alumno-rutinas {
@@ -221,10 +226,6 @@
 @media (max-width: 1024px) {
     .alumnos-grid {
         grid-template-columns: repeat(2, 1fr);
-    }
-
-    .alumno-datos-grid {
-        grid-template-columns: 1fr;
     }
 }
 

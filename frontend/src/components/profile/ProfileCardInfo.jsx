@@ -34,7 +34,7 @@ function ProfileCardInfo({ title, info, infoExtra, onSave, inputType = "text", o
 
     return (
         // 2. Combinamos tu clase fija con la clase dinámica (setting-full-width)
-        <article className={`profile-card-info ${className}`}>
+        <article className={`profile-card-info ${className} ${isEditing ? "is-editing" : ""}`.trim()}>
             <div className="profile-card-info-text">
                 <h3>{title}</h3>
                 {isEditing ? (
@@ -64,16 +64,17 @@ function ProfileCardInfo({ title, info, infoExtra, onSave, inputType = "text", o
                 )}
             </div>
             {(onSave || onCustomEdit) && (
-                <div>
+                <div className="profile-card-info-actions">
                     {isEditing && (
                         <button
+                            type="button"
                             className="profile-card-button cancel"
                             onClick={() => setIsEditing(false)}
                         >
                             Cancelar
                         </button>
                     )}
-                    <button className="profile-card-button" onClick={handleButtonClick}>
+                    <button type="button" className="profile-card-button" onClick={handleButtonClick}>
                         {isEditing ? "Guardar" : "Editar"}
                     </button>
                 </div>

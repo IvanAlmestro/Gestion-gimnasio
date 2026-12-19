@@ -1,7 +1,7 @@
 import {Routes, Route, Navigate} from "react-router-dom";
 import {AuthProvider, useAuth} from "./hooks/useAuth.jsx";
 
-import './styles/App.css';
+import "./styles/App.css";
 import AppLayout from "./layouts/AppLayout.jsx"
 
 // Páginas
@@ -15,6 +15,7 @@ import ExercisesPage from "./pages/ExercisesPage.jsx";
 import PerfilPage from "./pages/ProfilePage.jsx";
 import AlumnosPage from "./pages/AlumnosPage.jsx";
 import AlumnoDetallePage from "./pages/AlumnoDetallePage.jsx";
+import "./styles/Responsive.css";
 
 // Extraer la lógica al hook global
 function ProtectedRoute({ children }) {

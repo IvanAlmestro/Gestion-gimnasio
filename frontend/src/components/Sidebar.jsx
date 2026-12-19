@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 // Importamos los íconos de Lucide
-import { LayoutDashboard, ClipboardList, Dumbbell, User, LogOut, HelpCircle, Users } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Dumbbell, User, LogOut, HelpCircle, Users, X } from "lucide-react";
 import { useAuth } from "../hooks/useAuth.jsx";
 import QuickGuideModal from "./QuickGuideModal.jsx";
 import "../styles/Sidebar.css";
 
 
-function Sidebar() {
+function Sidebar({ abierto = false, onCerrar }) {
     const navigate = useNavigate();
     const { esProfesor } = useAuth();
     const [guiaAbierta, setGuiaAbierta] = useState(false);
@@ -19,10 +19,23 @@ function Sidebar() {
     };
 
     return (
-        <aside className="sidebar">
+        <aside className={`sidebar ${abierto ? "open" : ""}`}>
+            <button
+                type="button"
+                className="sidebar-close"
+                onClick={onCerrar}
+                aria-label="Cerrar menú"
+            >
+                <X size={22} />
+            </button>
+
             <nav className="sidebar-nav">
 
-                <NavLink to={esProfesor ? "/alumnos" : "/dashboard"} className="brand-link">
+                <NavLink
+                    to={esProfesor ? "/alumnos" : "/dashboard"}
+                    className="brand-link"
+                    onClick={onCerrar}
+                >
                     <h2 className="limitless-logo">
                         LIMIT<span>LESS</span>
                     </h2>
@@ -31,6 +44,7 @@ function Sidebar() {
                 {esProfesor ? (
                     <NavLink
                         to="/alumnos"
+                        onClick={onCerrar}
                         className={({ isActive }) =>
                             isActive ? "sidebar-link active" : "sidebar-link"
                         }
@@ -42,6 +56,7 @@ function Sidebar() {
                     <>
                         <NavLink
                             to="/dashboard"
+                            onClick={onCerrar}
                             className={({ isActive }) =>
                                 isActive ? "sidebar-link active" : "sidebar-link"
                             }
@@ -53,6 +68,7 @@ function Sidebar() {
 
                         <NavLink
                             to="/rutinas"
+                            onClick={onCerrar}
                             className={({ isActive }) =>
                                 isActive ? "sidebar-link active" : "sidebar-link"
                             }
@@ -65,6 +81,7 @@ function Sidebar() {
 
                 <NavLink
                     to="/ejercicios"
+                    onClick={onCerrar}
                     className={({ isActive }) =>
                         isActive ? "sidebar-link active" : "sidebar-link"
                     }
@@ -75,6 +92,7 @@ function Sidebar() {
 
                 <NavLink
                     to="/perfil"
+                    onClick={onCerrar}
                     className={({ isActive }) =>
                         isActive ? "sidebar-link active" : "sidebar-link"
                     }

@@ -1,11 +1,11 @@
-import {Link, useLocation} from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.jsx";
-import { Bell } from "lucide-react"; // Reemplazo del emoji por un ícono SVG
+import { Bell, Menu } from "lucide-react"; // Reemplazo del emoji por un ícono SVG
 import imgUser from "../assets/user-avatar.svg";
 import "../styles/Header.css";
 import { useState } from "react";
 
-function Header() {
+function Header({ menuAbierto = false, onMenuToggle }) {
     const { persona, esProfesor } = useAuth();
     const location = useLocation();
     const [showNotifications, setShowNotifications] = useState(false);
@@ -45,8 +45,19 @@ function Header() {
         <header className="dashboard-topbar">
 
             <div className="topbar-left">
-                <h1>{tituloActual}</h1>
-                <p>{fechaMayus}</p>
+                <button
+                    type="button"
+                    className="menu-toggle"
+                    onClick={onMenuToggle}
+                    aria-label="Abrir menú"
+                    aria-expanded={menuAbierto}
+                >
+                    <Menu size={22} />
+                </button>
+                <div className="topbar-titles">
+                    <h1>{tituloActual}</h1>
+                    <p>{fechaMayus}</p>
+                </div>
             </div>
 
             {/* Bloque Derecho: Perfil y Notificaciones */}

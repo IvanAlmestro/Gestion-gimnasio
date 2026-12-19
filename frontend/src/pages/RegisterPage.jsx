@@ -52,9 +52,8 @@ function RegisterPage() {
 
                 <form className="login-form" onSubmit={handleRegister}>
 
-                    {/* Fila agrupada para Nombre y Apellido */}
-                    <div style={{ display: "flex", gap: "16px" }}>
-                        <div className="form-group" style={{ flex: 1 }}>
+                    <div className="register-row">
+                        <div className="form-group">
                             <label>Nombre *</label>
                             <input
                                 type="text"
@@ -65,7 +64,7 @@ function RegisterPage() {
                                 required
                             />
                         </div>
-                        <div className="form-group" style={{ flex: 1 }}>
+                        <div className="form-group">
                             <label>Apellido *</label>
                             <input
                                 type="text"

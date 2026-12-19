@@ -11,6 +11,12 @@
     padding: 60px 24px 32px;
     font-size: 1.2em;
     font-family: 'Montserrat', sans-serif;
+    flex-shrink: 0;
+}
+
+.sidebar-close,
+.sidebar-overlay {
+    display: none;
 }
 .limitless-logo {
     font-family: 'Montserrat', sans-serif;

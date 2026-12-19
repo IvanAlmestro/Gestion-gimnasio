@@ -254,6 +254,12 @@
 /* =========================================
    5. VISTA DETALLADA (ROUTINE ID CARD)
    ========================================= */
+.routine-detail-page {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
 .routine-detail-page .title-rutine {
     text-align: center;
     margin-bottom: 50px;
@@ -262,7 +268,8 @@
 }
 
 .routine-id-card {
-    width: 900px;
+    width: 100%;
+    max-width: 900px;
     background: #182235;
     border-radius: 18px;
     padding: 40px 80px;

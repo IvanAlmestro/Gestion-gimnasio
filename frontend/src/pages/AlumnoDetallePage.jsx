@@ -194,7 +194,6 @@ function AlumnoDetallePage() {
                         onSave={(nuevoValor) => actualizarCampo("objetivo", nuevoValor)}
                         inputType="select"
                         options={OBJETIVOS}
-                        className="setting-full-width"
                     />
                     <ProfileCardInfo
                         title="Peso actual:"
