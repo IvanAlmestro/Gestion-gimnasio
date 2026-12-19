@@ -414,6 +414,21 @@ svg {
         max-width: none;
     }
 
+    .exercise-toolbar-actions {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 10px;
+    }
+
+    .exercise-toolbar-actions .exercise-search {
+        width: 100%;
+    }
+
+    .exercise-toolbar-actions .new-routine-button {
+        width: 100%;
+    }
+
     /* Grillas a una columna */
     .rutinas-grid,
     .alumnos-grid,
@@ -440,6 +455,29 @@ svg {
     .exercise-card-button {
         width: 100%;
         max-width: 240px;
+    }
+
+    .exercise-card-actions .exercise-card-button {
+        max-width: none;
+    }
+
+    .exercise-card-actions:not(.is-manager) .exercise-card-button {
+        flex: 0 1 100%;
+        width: 100%;
+        max-width: 240px;
+    }
+
+    .exercise-card-icon-button {
+        width: 44px;
+        height: 40px;
+    }
+
+    .exercise-modal-actions {
+        flex-direction: column;
+    }
+
+    .exercise-form-row {
+        grid-template-columns: 1fr;
     }
 
     /* Detalle de rutina */
@@ -548,7 +586,8 @@ svg {
     }
 
     .alumno-modal,
-    .exercise-modal {
+    .exercise-modal,
+    .exercise-form-modal {
         max-width: 100%;
     }
 

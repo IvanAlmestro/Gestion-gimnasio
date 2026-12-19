@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { CircleHelp } from "lucide-react";
 import "../styles/QuickGuide.css";
 
@@ -50,14 +51,20 @@ function QuickGuideModal({ onClose, esProfesor = false }) {
         : "Podés cambiar tu objetivo, tus datos y tu foto desde Perfil.";
 
     useEffect(() => {
+        const overflowAnterior = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
         const onKeyDown = (e) => {
             if (e.key === "Escape") onClose();
         };
         window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
+        return () => {
+            window.removeEventListener("keydown", onKeyDown);
+            document.body.style.overflow = overflowAnterior;
+        };
     }, [onClose]);
 
-    return (
+    return createPortal(
         <div className="guide-overlay" onClick={onClose}>
             <div
                 className="guide-modal"
@@ -100,7 +107,8 @@ function QuickGuideModal({ onClose, esProfesor = false }) {
                     Entendido
                 </button>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }
 

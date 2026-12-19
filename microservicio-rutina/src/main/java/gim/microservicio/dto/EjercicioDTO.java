@@ -13,7 +13,8 @@ public class EjercicioDTO {
     private String descanso;
     private Integer rir;
     private String grupoMuscular;
-    private Long rutinaId;
+    private String descripcion;
+    private String imagenUrl;
 
     public EjercicioDTO(Ejercicio ejercicio) {
         this.id = ejercicio.getId();
@@ -23,8 +24,7 @@ public class EjercicioDTO {
         this.descanso = ejercicio.getDescanso();
         this.grupoMuscular = ejercicio.getGrupoMuscular();
         this.rir = ejercicio.getRir();
-
+        this.descripcion = ejercicio.getDescripcion();
+        this.imagenUrl = ejercicio.getImagenUrl();
     }
-
-
 }

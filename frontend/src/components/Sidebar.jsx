@@ -104,7 +104,10 @@ function Sidebar({ abierto = false, onCerrar }) {
                 <button
                     type="button"
                     className="sidebar-link sidebar-guide-button"
-                    onClick={() => setGuiaAbierta(true)}
+                    onClick={() => {
+                        setGuiaAbierta(true);
+                        onCerrar?.();
+                    }}
                 >
                     <HelpCircle size={20} />
                     Guía rápida

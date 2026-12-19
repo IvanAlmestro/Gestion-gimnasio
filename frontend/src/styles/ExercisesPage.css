@@ -50,6 +50,19 @@
     flex-shrink: 0;
 }
 
+.exercise-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.exercise-toolbar-actions .new-routine-button {
+    padding: 8px 18px;
+    font-size: 14px;
+    line-height: 1.2;
+}
+
 .search-input {
     width: 100%;
     height: 38px;
@@ -130,7 +143,118 @@
     transition: background-color 0.2s ease, transform 0.1s ease;
 }
 
+.exercise-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: auto;
+}
+
+.exercise-card-actions .exercise-card-button {
+    flex: 1;
+    width: auto;
+    margin-top: 0;
+}
+
+.exercise-card-actions:not(.is-manager) .exercise-card-button {
+    flex: 0 1 60%;
+    width: 60%;
+    margin: 0 auto;
+}
+
+.exercise-card-icon-button {
+    width: 40px;
+    height: 38px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    background: #0b1220;
+    color: #cbd5e1;
+    font-size: 15px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.1s ease;
+}
+
+.exercise-card-icon-button:hover {
+    border-color: #06b6d4;
+    background: rgba(6, 182, 212, 0.12);
+    transform: translateY(-1px);
+}
+
+.exercise-card-icon-button.danger:hover {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+}
+
 .exercise-card-button:hover {
     background: #0891b2;
     transform: translateY(-1px);
+}
+
+/* =========================================
+   MODALES DE GESTIÓN DE EJERCICIOS
+   ========================================= */
+.exercises-action-error {
+    margin: 0 0 20px;
+    padding: 12px 14px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.1);
+    color: #fecaca;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.exercise-form-modal {
+    max-width: 560px;
+}
+
+.exercise-form-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.exercise-form-textarea {
+    resize: vertical;
+    min-height: 96px;
+    font-family: inherit;
+    line-height: 1.45;
+}
+
+.exercise-modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.exercise-modal-action-button {
+    flex: 1;
+    padding: 11px 14px;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    background: #0b1220;
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.exercise-modal-action-button:hover {
+    border-color: #06b6d4;
+    background: rgba(6, 182, 212, 0.12);
+}
+
+.exercise-modal-action-button.danger {
+    color: #fca5a5;
+}
+
+.exercise-modal-action-button.danger:hover {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
 }

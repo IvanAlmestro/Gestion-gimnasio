@@ -34,10 +34,11 @@ public class SecurityConfig {
                                 "/actuator/health/**",
                                 "/actuator/info"
                         ).permitAll()
-                        // El catálogo es de solo lectura para los usuarios comunes.
-                        .requestMatchers(HttpMethod.POST, "/ejercicios").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/ejercicios/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/ejercicios/**").hasRole("ADMIN")
+                        // El catálogo es de solo lectura para los alumnos.
+                        // Profesores y administradores pueden gestionarlo.
+                        .requestMatchers(HttpMethod.POST, "/ejercicios").hasAnyRole("ADMIN", "TRAINER")
+                        .requestMatchers(HttpMethod.PUT, "/ejercicios/**").hasAnyRole("ADMIN", "TRAINER")
+                        .requestMatchers(HttpMethod.DELETE, "/ejercicios/**").hasAnyRole("ADMIN", "TRAINER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)

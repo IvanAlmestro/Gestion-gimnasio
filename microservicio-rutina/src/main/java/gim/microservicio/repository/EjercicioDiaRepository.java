@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface EjercicioDiaRepository extends JpaRepository<EjercicioDia, Long> {
+
+    boolean existsByEjercicioId(Long ejercicioId);
 }
