@@ -8,7 +8,8 @@ export const useRoutineDetail = (id) => {
         objetivo: "",
         diasRutina: [],
         duracion: "0 min",
-        routineId: null
+        routineId: null,
+        idUsuario: null
     });
 
     const [loading, setLoading] = useState(true);
@@ -31,7 +32,8 @@ export const useRoutineDetail = (id) => {
                     objetivo: data.objetivo,
                     diasRutina: data.diasRutina,
                     duracion: `${tiempoEstimado} min`,
-                    routineId: data.id
+                    routineId: data.id,
+                    idUsuario: data.idUsuario
                 });
             } catch {
                 setError("Ocurrió un error al cargar la rutina.");

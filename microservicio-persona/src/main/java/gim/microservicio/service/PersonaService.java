@@ -5,15 +5,18 @@ import gim.microservicio.entity.HistorialPeso;
 import gim.microservicio.entity.Persona;
 import gim.microservicio.exception.custom.DuplicateEmailException;
 import gim.microservicio.exception.custom.InvalidCredentialsException;
+import gim.microservicio.exception.custom.InvalidInviteCodeException;
 import gim.microservicio.exception.custom.PasswordIncorrectaException;
 import gim.microservicio.exception.custom.PersonaNotFoundException;
 import gim.microservicio.repository.HistorialPesoRepository;
 import gim.microservicio.repository.PersonaRepository;
 import gim.microservicio.security.JWTService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,15 +28,19 @@ public class PersonaService {
     private HistorialPesoRepository pesoRepository;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JWTService jwtService;
+    private final String trainerInviteCode;
 
 
 
 
-    public PersonaService(PersonaRepository personaRepository, HistorialPesoRepository pesoRepository, BCryptPasswordEncoder passwordEncoder,JWTService jwtService){
+    public PersonaService(PersonaRepository personaRepository, HistorialPesoRepository pesoRepository,
+                          BCryptPasswordEncoder passwordEncoder, JWTService jwtService,
+                          @Value("${trainer.invite-code:}") String trainerInviteCode){
         this.personaRepository = personaRepository;
         this.pesoRepository = pesoRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.trainerInviteCode = trainerInviteCode == null ? "" : trainerInviteCode.trim();
     }
 
     public List<PersonaPerfilDTO> obtenerPersonas(){
@@ -138,9 +145,66 @@ public class PersonaService {
         persona.setObjetivo(datos.getObjetivo());
 
         persona.setFechaRegistro(LocalDate.now());
+        persona.setRol(rolSegunInvitacion(datos.getCodigoInvitacion()));
 
         personaRepository.save(persona);
 
         return new PersonaPerfilDTO(persona);
+    }
+
+    /**
+     * Crea un alumno (rol USER) vinculado al profesor que lo da de alta.
+     */
+    public PersonaPerfilDTO crearAlumno(Long entrenadorId, CrearAlumnoDTO datos) {
+        if (personaRepository.existsByEmail(datos.getEmail())) {
+            throw new DuplicateEmailException("Error: Email ya registrado, intente con otro");
+        }
+
+        Persona alumno = new Persona();
+        alumno.setNombre(datos.getNombre());
+        alumno.setApellido(datos.getApellido());
+        alumno.setEmail(datos.getEmail());
+        alumno.setPassword(passwordEncoder.encode(datos.getPassword()));
+        alumno.setPesoInicial(datos.getPesoInicial());
+        alumno.setPesoActual(datos.getPesoInicial());
+        alumno.setPesoMeta(datos.getPesoMeta());
+        alumno.setAltura(datos.getAltura());
+        alumno.setObjetivo(datos.getObjetivo());
+        alumno.setFechaRegistro(LocalDate.now());
+        alumno.setRol("USER");
+        alumno.setEntrenadorId(entrenadorId);
+
+        return new PersonaPerfilDTO(personaRepository.save(alumno));
+    }
+
+    public List<PersonaPerfilDTO> obtenerAlumnos(Long entrenadorId) {
+        return personaRepository.findByEntrenadorIdOrderByNombreAsc(entrenadorId)
+                .stream()
+                .map(PersonaPerfilDTO::new)
+                .toList();
+    }
+
+    public boolean esAlumnoDe(Long entrenadorId, Long alumnoId) {
+        if (entrenadorId == null || alumnoId == null) {
+            return false;
+        }
+        return personaRepository.existsByIdAndEntrenadorId(alumnoId, entrenadorId);
+    }
+
+    private String rolSegunInvitacion(String codigoInvitacion) {
+        if (codigoInvitacion == null || codigoInvitacion.isBlank()) {
+            return "USER";
+        }
+
+        String codigo = codigoInvitacion.trim();
+        boolean codigoValido = !trainerInviteCode.isEmpty()
+                && MessageDigest.isEqual(
+                        codigo.getBytes(StandardCharsets.UTF_8),
+                        trainerInviteCode.getBytes(StandardCharsets.UTF_8));
+
+        if (!codigoValido) {
+            throw new InvalidInviteCodeException("El código de invitación de profesor no es válido");
+        }
+        return "TRAINER";
     }
 }

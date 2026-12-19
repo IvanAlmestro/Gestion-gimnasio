@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { CircleHelp } from "lucide-react";
 import "../styles/QuickGuide.css";
 
-const PASOS = [
+const PASOS_ALUMNO = [
     {
         titulo: "Completá tu perfil",
         texto: "Elegí tu objetivo y cargá tu peso y meta para seguir tu progreso.",
@@ -21,7 +21,34 @@ const PASOS = [
     },
 ];
 
-function QuickGuideModal({ onClose }) {
+const PASOS_PROFESOR = [
+    {
+        titulo: "Creá tus alumnos",
+        texto: "Desde Alumnos cargá la cuenta de cada alumno con una contraseña temporal.",
+    },
+    {
+        titulo: "Asignale una rutina",
+        texto: "Entrá al alumno y usá Asignar rutina para armar sus días y ejercicios.",
+    },
+    {
+        titulo: "Activala",
+        texto: "Marcá con 🔥 la rutina que el alumno debe seguir.",
+    },
+    {
+        titulo: "Seguí su progreso",
+        texto: "Revisá su peso, entrenamientos y racha desde el detalle del alumno.",
+    },
+];
+
+function QuickGuideModal({ onClose, esProfesor = false }) {
+    const pasos = esProfesor ? PASOS_PROFESOR : PASOS_ALUMNO;
+    const intro = esProfesor
+        ? "Así gestionás a tus alumnos en cuatro pasos:"
+        : "Así funciona Limitless en cuatro pasos:";
+    const consejo = esProfesor
+        ? "El alumno inicia sesión con el email y la contraseña que le creaste."
+        : "Podés cambiar tu objetivo, tus datos y tu foto desde Perfil.";
+
     useEffect(() => {
         const onKeyDown = (e) => {
             if (e.key === "Escape") onClose();
@@ -47,10 +74,10 @@ function QuickGuideModal({ onClose }) {
                     <CircleHelp size={22} />
                     Guía rápida
                 </h2>
-                <p className="guide-intro">Así funciona Limitless en cuatro pasos:</p>
+                <p className="guide-intro">{intro}</p>
 
                 <ol className="guide-steps">
-                    {PASOS.map((paso, index) => (
+                    {pasos.map((paso, index) => (
                         <li key={paso.titulo}>
                             <span className="guide-step-number">{index + 1}</span>
                             <div>
@@ -62,7 +89,7 @@ function QuickGuideModal({ onClose }) {
                 </ol>
 
                 <div className="guide-tip">
-                    <strong>Consejo:</strong> podés cambiar tu objetivo, tus datos y tu foto desde Perfil.
+                    <strong>Consejo:</strong> {consejo}
                 </div>
 
                 <p className="guide-demo-note">

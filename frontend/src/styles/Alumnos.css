@@ -1,0 +1,258 @@
+/* ==========================================================================
+   PÁGINA DE ALUMNOS (PROFESOR)
+   Reutiliza la paleta y las tarjetas del resto de la app.
+   ========================================================================== */
+.alumnos-page,
+.alumno-detalle-page {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.alumnos-topbar,
+.alumno-detalle-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 16px;
+}
+
+.alumnos-search {
+    width: 100%;
+    max-width: 360px;
+}
+
+.alumnos-count {
+    margin: 0 0 32px 0;
+    color: #94a3b8;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.alumnos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+}
+
+.alumno-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-height: 250px;
+    padding: 26px 24px;
+    border-radius: 12px;
+    background: #182235;
+    border: 1px solid #334155;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.alumno-card:hover {
+    box-shadow: 0 0 16px rgba(6, 182, 212, 0.16);
+    transform: translateY(-2px);
+}
+
+.alumno-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #334155;
+    background: #0b1220;
+    margin-bottom: 14px;
+}
+
+.alumno-card h3 {
+    margin: 0 0 4px;
+    color: #f8fafc;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.alumno-email {
+    color: #94a3b8;
+    font-size: 13px;
+    margin-bottom: 12px;
+    word-break: break-word;
+}
+
+.alumno-objetivo {
+    margin-bottom: 16px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: rgba(253, 224, 71, 0.1);
+    border: 1px solid rgba(253, 224, 71, 0.2);
+    color: #fde047;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.alumno-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 20px;
+}
+
+.alumno-info p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.alumno-card .routine-button {
+    margin-top: auto;
+    min-width: 130px;
+}
+
+/* ==========================================================================
+   MODAL DE NUEVO ALUMNO
+   ========================================================================== */
+.modal-content.alumno-modal {
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.alumno-modal h2 {
+    margin-top: 0;
+    margin-bottom: 8px;
+    color: #f8fafc;
+}
+
+.alumno-modal-subtitle {
+    margin: 0 0 20px;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.alumno-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+/* ==========================================================================
+   DETALLE DEL ALUMNO
+   ========================================================================== */
+.alumno-hero {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+    background: #182235;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+
+.alumno-hero-avatar {
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #06b6d4;
+    background: #0b1220;
+    flex-shrink: 0;
+}
+
+.alumno-hero-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.alumno-hero-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.alumno-hero-title h2 {
+    margin: 0;
+    color: #f8fafc;
+    font-size: 1.5rem;
+}
+
+.alumno-hero-info p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.alumno-hero-info p strong {
+    color: #fde047;
+}
+
+.alumno-datos {
+    margin: 40px 0;
+}
+
+.alumno-datos h2,
+.alumno-rutinas h2 {
+    margin: 0 0 18px;
+    color: #f8fafc;
+    font-size: 1.3rem;
+}
+
+.alumno-datos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.alumno-rutinas {
+    margin-top: 40px;
+}
+
+.routine-readonly-note {
+    margin: 32px 0 0;
+    color: #94a3b8;
+    font-size: 14px;
+    text-align: center;
+}
+
+@media (max-width: 1024px) {
+    .alumnos-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .alumno-datos-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .alumnos-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .alumnos-topbar,
+    .alumno-detalle-topbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .alumnos-search {
+        max-width: none;
+    }
+
+    .alumno-form-row {
+        grid-template-columns: 1fr;
+    }
+
+    .alumno-hero {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .alumno-hero-info {
+        align-items: center;
+    }
+}

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useDashboard } from "../hooks/useDashboard";
 import "../styles/Dashboard.css";
 
@@ -23,8 +23,10 @@ function DashboardPage() {
     const objetivo = persona?.objetivo;
     const objetivoTexto = objetivo ? (ETIQUETAS_OBJETIVO[objetivo] || objetivo) : "Sin objetivo asignado";
 
-
-
+    // El profesor trabaja desde Alumnos, no desde el dashboard de alumno.
+    if (persona?.rol === "TRAINER") {
+        return <Navigate to="/alumnos" replace />;
+    }
 
     if (loading) return <div>Cargando tu panel...</div>;
     if (error) return <div>Ocurrió un error: {error}</div>;

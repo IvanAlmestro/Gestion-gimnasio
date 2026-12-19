@@ -38,4 +38,8 @@ public class RegistrarDTO {
 
     @Positive(message = "La altura debe ser mayor a cero")
     private Double altura;
+
+    // Opcional: si coincide con TRAINER_INVITE_CODE, la cuenta se crea como TRAINER.
+    @Size(max = 100, message = "El código de invitación es demasiado largo")
+    private String codigoInvitacion;
 }

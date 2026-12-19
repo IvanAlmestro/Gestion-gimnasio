@@ -17,6 +17,8 @@ export const AuthProvider = ({ children }) => {
         return data ? JSON.parse(data) : null;
     });
 
+    const esProfesor = persona?.rol === "TRAINER";
+
     const actualizarPersonaLocal = useCallback((nuevosDatos) => {
         setPersona(nuevosDatos);
         localStorage.setItem("persona", JSON.stringify(nuevosDatos));
@@ -59,12 +61,13 @@ export const AuthProvider = ({ children }) => {
         try {
             await new Promise(resolve => setTimeout(resolve, 800));
             const response = await authApi.post("/personas/login", { email, password });
+            const perfil = response.data.perfil;
             localStorage.setItem("token", response.data.token);
-            localStorage.setItem("persona", JSON.stringify(response.data.perfil));
-            localStorage.setItem("idUsuarioLogueado", response.data.perfil.id);
+            localStorage.setItem("persona", JSON.stringify(perfil));
+            localStorage.setItem("idUsuarioLogueado", perfil.id);
 
-            setPersona(response.data.perfil); // Actualizamos el estado al instante
-            navigate("/dashboard");
+            setPersona(perfil); // Actualizamos el estado al instante
+            navigate(perfil.rol === "TRAINER" ? "/alumnos" : "/dashboard");
         } catch {
             setError("Credenciales inválidas. Por favor, intentá de nuevo.");
         } finally {
@@ -72,7 +75,7 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const register = async (nombre, apellido, email, password, pesoFormulario) => {
+    const register = async (nombre, apellido, email, password, pesoFormulario, codigoInvitacion) => {
         setLoading(true);
         setError("");
 
@@ -83,7 +86,8 @@ export const AuthProvider = ({ children }) => {
                 apellido: apellido,
                 email: email,
                 password: password,
-                pesoInicial: pesoFormulario ?? null
+                pesoInicial: pesoFormulario ?? null,
+                codigoInvitacion: codigoInvitacion?.trim() || null
             });
             return true;
         } catch (err) {
@@ -95,7 +99,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ login, register, logout, loading, error, persona, token, setPersona: actualizarPersonaLocal }}>
+        <AuthContext.Provider value={{ login, register, logout, loading, error, persona, token, esProfesor, setPersona: actualizarPersonaLocal }}>
             {children}
         </AuthContext.Provider>
     );

@@ -4,7 +4,9 @@
 #   docker compose up --build
 #
 # Las bases quedan dentro de la red de Compose (no se expone MySQL al host).
-# El frontend se publica en http://localhost:8088 y el gateway en http://localhost:9000.
+# El frontend se publica en http://localhost:8088 y el gateway en
+# http://localhost:9000 del host (solo loopback). Para la instalación local en
+# la PC del gimnasio usar deploy/local/README.md.
 
 services:
   mysql:
@@ -34,6 +36,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-gim123}
       JWT_SECRET: ${JWT_SECRET:?Definí JWT_SECRET en el archivo .env}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      TRAINER_INVITE_CODE: ${TRAINER_INVITE_CODE:-}
       JPA_SHOW_SQL: "false"
     depends_on:
       mysql:
@@ -80,7 +83,9 @@ services:
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
       RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-10}
     ports:
-      - "${GATEWAY_PORT:-9000}:9000"
+      # Solo accesible desde el propio host (Nginx del frontend lo alcanza por
+      # la red de Compose). Evita exponer el gateway directo a la LAN entera.
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-9000}:9000"
     depends_on:
       persona:
         condition: service_healthy

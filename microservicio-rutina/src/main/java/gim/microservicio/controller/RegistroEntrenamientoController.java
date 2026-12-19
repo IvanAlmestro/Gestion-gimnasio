@@ -3,6 +3,7 @@ package gim.microservicio.controller;
 import gim.microservicio.dto.SerieRealizadaDTO;
 import gim.microservicio.exception.custom.AccesoDenegadoException;
 import gim.microservicio.security.UsuarioAutenticado;
+import gim.microservicio.service.AccesoPersonaService;
 import gim.microservicio.service.RegistroEntrenamientoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,16 +16,20 @@ import java.util.List;
 public class RegistroEntrenamientoController {
 
     private final RegistroEntrenamientoService registroService;
+    private final AccesoPersonaService accesoPersonaService;
 
-    public RegistroEntrenamientoController(RegistroEntrenamientoService registroService){
+    public RegistroEntrenamientoController(RegistroEntrenamientoService registroService,
+                                           AccesoPersonaService accesoPersonaService){
         this.registroService = registroService;
+        this.accesoPersonaService = accesoPersonaService;
     }
 
     @GetMapping("/usuario/{idUsuario}/diasEntrenados")
     public ResponseEntity<Long> obtenerTotalEntrenamientos(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long idUsuario){
-        verificarUsuario(usuario, idUsuario);
+        // El alumno ve sus datos y su profesor puede ver los del alumno.
+        accesoPersonaService.verificarAccesoUsuario(usuario, idUsuario);
         return ResponseEntity.ok(registroService.obtenerTotalEntrenamientos(idUsuario));
     }
 
@@ -32,7 +37,8 @@ public class RegistroEntrenamientoController {
     public ResponseEntity<Integer> obtenerRachaActual(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long idUsuario) {
-        verificarUsuario(usuario, idUsuario);
+        // El alumno ve sus datos y su profesor puede ver los del alumno.
+        accesoPersonaService.verificarAccesoUsuario(usuario, idUsuario);
         return ResponseEntity.ok(registroService.obtenerRachaActual(idUsuario));
     }
 
@@ -43,7 +49,8 @@ public class RegistroEntrenamientoController {
             @PathVariable Long usuarioId,
             @PathVariable Long rutinaId,
             @PathVariable Long diaRutinaId) {
-        verificarUsuario(usuario, usuarioId);
+        // Solo el propio alumno inicia su entrenamiento; el profesor no entrena por él.
+        verificarPropietario(usuario, usuarioId);
         Long idRegistro = registroService.registrarInicio(usuarioId, rutinaId, diaRutinaId);
         return ResponseEntity.ok(idRegistro);
     }
@@ -73,7 +80,7 @@ public class RegistroEntrenamientoController {
         return ResponseEntity.ok(registroService.obtenerSeries(registroId, usuario.id()));
     }
 
-    private void verificarUsuario(UsuarioAutenticado usuario, Long idUsuario) {
+    private void verificarPropietario(UsuarioAutenticado usuario, Long idUsuario) {
         if (usuario == null || !usuario.id().equals(idUsuario)) {
             throw new AccesoDenegadoException("No tenés permiso para acceder a los registros de otro usuario");
         }

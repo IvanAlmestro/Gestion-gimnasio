@@ -28,12 +28,30 @@ public class PersonaController {
         this.pesoRepository = pesoRepository;
     }
 
+    // --- Gestión de alumnos por parte del profesor (rol TRAINER) ---
+
+    @GetMapping("/alumnos")
+    public ResponseEntity<List<PersonaPerfilDTO>> obtenerAlumnos(
+            @AuthenticationPrincipal UsuarioAutenticado usuario){
+        verificarProfesor(usuario);
+        return ResponseEntity.ok(service.obtenerAlumnos(usuario.id()));
+    }
+
+    @PostMapping("/alumnos")
+    public ResponseEntity<PersonaPerfilDTO> crearAlumno(
+            @AuthenticationPrincipal UsuarioAutenticado usuario,
+            @Valid @RequestBody CrearAlumnoDTO datos){
+        verificarProfesor(usuario);
+        PersonaPerfilDTO nuevo = service.crearAlumno(usuario.id(), datos);
+        return ResponseEntity.status(HttpStatus.CREATED).body(nuevo);
+    }
+
     //aclaracion: otro posible nombre seria obtenerPersonaPorID
     @GetMapping("/{id}")
     public ResponseEntity<PersonaPerfilDTO> obtenerPerfil(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id){
-        verificarPropietario(usuario, id);
+        verificarAccesoPerfil(usuario, id);
         return ResponseEntity.ok(service.obtenerPerfil(id));
     }
 
@@ -55,7 +73,7 @@ public class PersonaController {
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id,
             @Valid @RequestBody ActualizarPerfilDTO datos){
-        verificarPropietario(usuario, id);
+        verificarAccesoPerfil(usuario, id);
         return ResponseEntity.ok(service.actualizarPerfil(id, datos));
     }
 
@@ -84,7 +102,7 @@ public class PersonaController {
     public ResponseEntity<List<HistorialPesoDTO>> obtenerHistorialPeso(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id){
-        verificarPropietario(usuario, id);
+        verificarAccesoPerfil(usuario, id);
 
         List<HistorialPeso> historial = pesoRepository.findByPersonaIdOrderByFechaAsc(id);
 
@@ -100,6 +118,26 @@ public class PersonaController {
 
     private void verificarPropietario(UsuarioAutenticado usuario, Long id) {
         if (usuario == null || !usuario.id().equals(id)) {
+            throw new AccesoDenegadoException("No tenés permiso para acceder a este perfil");
+        }
+    }
+
+    private void verificarProfesor(UsuarioAutenticado usuario) {
+        if (usuario == null || !"TRAINER".equals(usuario.rol())) {
+            throw new AccesoDenegadoException("Solo un profesor puede gestionar alumnos");
+        }
+    }
+
+    private void verificarAccesoPerfil(UsuarioAutenticado usuario, Long id) {
+        if (usuario == null) {
+            throw new AccesoDenegadoException("No tenés permiso para acceder a este perfil");
+        }
+        if (usuario.id().equals(id)) {
+            return;
+        }
+        boolean esProfesorDelAlumno = "TRAINER".equals(usuario.rol())
+                && service.esAlumnoDe(usuario.id(), id);
+        if (!esProfesorDelAlumno) {
             throw new AccesoDenegadoException("No tenés permiso para acceder a este perfil");
         }
     }

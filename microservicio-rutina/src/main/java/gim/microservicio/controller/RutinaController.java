@@ -3,7 +3,6 @@ package gim.microservicio.controller;
 import gim.microservicio.dto.ActualizarRutinaDTO;
 import gim.microservicio.dto.CrearRutinaDTO;
 import gim.microservicio.dto.RutinaDTO;
-import gim.microservicio.exception.custom.AccesoDenegadoException;
 import gim.microservicio.security.UsuarioAutenticado;
 import gim.microservicio.service.RutinaService;
 import jakarta.validation.Valid;
@@ -28,9 +27,8 @@ public class RutinaController {
     public ResponseEntity<RutinaDTO> crearRutina(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @Valid @RequestBody CrearRutinaDTO datos){
-        // El dueño siempre es el usuario autenticado, nunca el id que manda el cliente.
-        datos.setIdUsuario(usuario.id());
-        RutinaDTO nueva = service.crearRutina(datos);
+        // El servicio valida que el destino sea el propio usuario o un alumno del profesor.
+        RutinaDTO nueva = service.crearRutina(datos, usuario);
         return ResponseEntity.status(HttpStatus.CREATED).body(nueva);
     }
 
@@ -45,15 +43,14 @@ public class RutinaController {
     public ResponseEntity<RutinaDTO> obtenerRutinaId(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id){
-        return ResponseEntity.ok(service.obtenerRutina(id, usuario.id()));
+        return ResponseEntity.ok(service.obtenerRutina(id, usuario));
     }
 
     @GetMapping("/usuario/{idUsuario}")
     public ResponseEntity<List<RutinaDTO>> obtenerRutinasUsuario(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long idUsuario){
-        verificarUsuario(usuario, idUsuario);
-        return ResponseEntity.ok(service.obtenerRutinasUsuario(idUsuario));
+        return ResponseEntity.ok(service.obtenerRutinasDeUsuario(idUsuario, usuario));
     }
 
     @PutMapping("/{id}")
@@ -61,14 +58,14 @@ public class RutinaController {
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id,
             @Valid @RequestBody ActualizarRutinaDTO datos){
-        return ResponseEntity.ok(service.actualizarRutina(datos, id, usuario.id()));
+        return ResponseEntity.ok(service.actualizarRutina(datos, id, usuario));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarRutina(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id){
-        service.eliminarRutina(id, usuario.id());
+        service.eliminarRutina(id, usuario);
         return ResponseEntity.noContent().build();
     }
 
@@ -77,7 +74,7 @@ public class RutinaController {
     public ResponseEntity<String> activarRutina(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long id) {
-        service.activarRutina(id, usuario.id());
+        service.activarRutina(id, usuario);
         return ResponseEntity.ok("Rutina activada con éxito");
     }
 
@@ -85,18 +82,11 @@ public class RutinaController {
     public ResponseEntity<RutinaDTO> obtenerRutinaActiva(
             @AuthenticationPrincipal UsuarioAutenticado usuario,
             @PathVariable Long idUsuario){
-        verificarUsuario(usuario, idUsuario);
-        RutinaDTO rutinaActiva = service.obtenerRutinaActiva(idUsuario);
+        RutinaDTO rutinaActiva = service.obtenerRutinaActiva(idUsuario, usuario);
         if (rutinaActiva == null) {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(rutinaActiva);
-    }
-
-    private void verificarUsuario(UsuarioAutenticado usuario, Long idUsuario) {
-        if (usuario == null || !usuario.id().equals(idUsuario)) {
-            throw new AccesoDenegadoException("No tenés permiso para acceder a las rutinas de otro usuario");
-        }
     }
 
 }

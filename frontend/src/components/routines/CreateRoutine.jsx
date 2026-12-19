@@ -3,9 +3,10 @@ import {useEjercicios} from "../../hooks/useEjercicios.js";
 import {rutinasApi} from "../../services/api.js";
 
 
-function CreateRoutine({ onClose , onSaveOk}) {
+function CreateRoutine({ onClose , onSaveOk, idAlumno }) {
     const [nombre, setNombre] = useState("");
     const [objetivo, setObjetivo] = useState("HIPERTROFIA"); // Valor por defecto
+    const [error, setError] = useState("");
     const { ejercicios, loading: loadingEjercicios, error: errorEjercicios } = useEjercicios();
     // El gran objeto que se va a ir llenando antes de mandarlo a Spring Boot
     const [rutinaDraft, setRutinaDraft] = useState({
@@ -73,7 +74,9 @@ function CreateRoutine({ onClose , onSaveOk}) {
     };
     const handleSubmit = async (e) =>{
         e.preventDefault();
+        setError("");
         const usuarioActualId = localStorage.getItem("idUsuarioLogueado");
+        const idUsuarioObjetivo = idAlumno ?? usuarioActualId;
 
         // Traducimos los IDs de React al formato complejo que pide Spring Boot
         const nuevaRutinaPayload = {
@@ -88,10 +91,8 @@ function CreateRoutine({ onClose , onSaveOk}) {
                     notas: ""
                 }))
             })),
-            idUsuario: usuarioActualId ? Number(usuarioActualId) : 6
+            idUsuario: idUsuarioObjetivo ? Number(idUsuarioObjetivo) : undefined
         };
-
-        console.log("Datos a enviar al Backend:", nuevaRutinaPayload);
 
         try{
             const response = await rutinasApi.post("/rutinas", nuevaRutinaPayload);
@@ -100,6 +101,7 @@ function CreateRoutine({ onClose , onSaveOk}) {
             onClose();
         }catch (error){
             console.error("Error al cargar nueva rutina: "+ error);
+            setError(error.response?.data?.mensaje || "No se pudo guardar la rutina.");
         }
     }
     // Calculamos el total de ejercicios elegidos en toda la rutina para habilitar/deshabilitar el botón de Guardar
@@ -182,6 +184,8 @@ function CreateRoutine({ onClose , onSaveOk}) {
                             ))}
                         </div>
                     </div>
+
+                    {error && <p className="error-message">{error}</p>}
 
                     {/* Deshabilitamos el botón si no eligió NINGÚN ejercicio en toda la rutina */}
                     <button

@@ -4,6 +4,8 @@ Aplicación de gestión de entrenamiento: registro de usuarios, perfiles con his
 
 El frontend (React + Vite) consume únicamente el **API Gateway**; este enruta hacia los microservicios de **persona** (identidad y perfiles) y **rutina** (catálogo, rutinas y registros). MySQL es la única infraestructura compartida.
 
+Hay dos roles de uso: **alumno** (`USER`), que entrena con sus rutinas, y **profesor** (`TRAINER`), que crea las cuentas de sus alumnos y les asigna rutinas. `ADMIN` administra el catálogo de ejercicios. Para instalarlo en una PC del gimnasio sin hosting pago, ver [`deploy/local/README.md`](deploy/local/README.md).
+
 ## Arquitectura
 
 | Componente | Puerto | Responsabilidad |
@@ -77,6 +79,7 @@ En desarrollo todo tiene valores por defecto. En producción usar los perfiles `
 | `DB_USERNAME` / `DB_PASSWORD` | sí | Credenciales de MySQL. |
 | `JWT_SECRET` | sí | Secreto HS256 compartido por persona, rutina y gateway (mínimo 32 caracteres). |
 | `JWT_EXPIRATION_MS` | no (1 h) | Vigencia del token. |
+| `TRAINER_INVITE_CODE` | no | Código opcional para registrarse como profesor (`TRAINER`) desde `/register`. Vacío = el alta de profesores solo se hace por SQL. |
 | `PERSONA_SERVICE_URL` | sí | URL de persona vista por rutina y gateway. |
 | `RUTINA_SERVICE_URL` | sí | URL de rutina vista por el gateway. |
 | `FRONTEND_ORIGIN` | sí | Origen(es) permitidos por CORS, separados por coma. |
@@ -103,11 +106,13 @@ docker compose up --build
 ```
 
 - Frontend: <http://localhost:8088>
-- Gateway: <http://localhost:9000>
+- Gateway: <http://localhost:9000> (publicado solo en `127.0.0.1` del host)
 - MySQL no se publica al host; solo es accesible dentro de la red de Compose.
-- Los puertos se cambian con `GATEWAY_PORT` y `FRONTEND_PORT`.
-- `VITE_API_URL` se hornea en build: en Compose vale `/api` por defecto (mismo origen vía Nginx); si el frontend pega directo al gateway, hay que reconstruir con su URL pública.
+- Los puertos se cambian con `GATEWAY_PORT`, `GATEWAY_BIND` y `FRONTEND_PORT`.
+- `VITE_API_URL` se hornea en build: en Compose vale `/api` por defecto (mismo origen vía Nginx); si el frontend pega directo al gateway, hay que reconstruir con su URL pública. **Para acceder desde otros equipos de la red local usá `/api`**, no `http://localhost:9000`.
 - Todos los servicios tienen healthcheck contra `/actuator/health` y `restart: unless-stopped`.
+
+> Para la instalación completa en la PC del gimnasio (generar `.env` seguro, backups, actualización y acceso por LAN) usá `bash deploy/local/install.sh` y seguí [`deploy/local/README.md`](deploy/local/README.md).
 
 Bajar el stack y borrar datos:
 
@@ -142,7 +147,7 @@ Por qué un solo servicio:
 Pasos:
 
 1. Render → **New > Web Service** → elegir el repo → **Branch**: `main` → **Root Directory**: vacío → **Language: Docker** → **Dockerfile Path**: `deploy/render/Dockerfile` → **Instance Type: Free**.
-2. **Environment**: `JWT_SECRET` = `openssl rand -base64 48`.
+2. **Environment**: `JWT_SECRET` = `openssl rand -base64 48` y, si querés probar el rol profesor en la demo, `TRAINER_INVITE_CODE` con un código corto (por ejemplo `profe-demo`).
 3. **Health Check Path**: `/actuator/health`.
 4. Deploy. Queda en `https://<nombre>.onrender.com`.
 5. En Vercel: `VITE_API_URL=https://<nombre>.onrender.com` y Redeploy.
@@ -160,11 +165,20 @@ Notas:
 
 Clonar el repo y usar `docker compose` como en la sección anterior, con un proxy TLS (Caddy, Nginx + Certbot o Cloudflare) delante. Definir las variables de la tabla y `SPRING_PROFILES_ACTIVE=prod`.
 
+## Roles y gestión de alumnos
+
+- **Alumno (`USER`)**: se registra o lo crea su profesor. Ve y entrena sus propias rutinas, registra peso y series.
+- **Profesor (`TRAINER`)**: se registra con `TRAINER_INVITE_CODE` o se promueve por SQL (`UPDATE personas SET rol = 'TRAINER' WHERE email = '...'`). Gestiona solo sus alumnos.
+- **Relación**: cada alumno tiene un solo profesor (`entrenador_id` nullable en `personas`, migración `V3`). El profesor no puede cambiar contraseñas ni borrar cuentas de alumnos.
+- **Flujo**: el profesor crea al alumno en `/alumnos`, le asigna rutinas desde `/alumnos/:id` (mismo modal de rutina) y sigue su peso, entrenamientos y racha. El alumno entra con el email y la contraseña temporal que le dio el profesor.
+- Al eliminar un profesor, sus alumnos quedan con `entrenador_id = NULL`.
+
 ## Seguridad
 
-- JWT HS256 con claim `id` de la persona. Persona lo emite; persona, rutina y gateway lo validan (defensa en profundidad).
+- JWT HS256 con claims `id` y `rol`. Persona lo emite; persona, rutina y gateway lo validan (defensa en profundidad).
 - Rutas públicas: `/personas/login`, `/personas/register` y `/error`. El resto exige `Authorization: Bearer <token>`.
-- El dueño de rutinas y registros se deriva del token: `POST /rutinas` ignora el `idUsuario` enviado por el cliente y los accesos ajenos devuelven `403`.
+- El acceso a perfiles, peso y rutinas se permite al dueño o a su profesor. Para validar la relación profesor-alumno, `microservicio-rutina` consulta a `microservicio-persona` reenviando el token del profesor; si no es su alumno, responde `403`.
+- El dueño de rutinas y registros se deriva del token: `POST /rutinas` acepta `idUsuario` solo si es el propio usuario o un alumno del profesor; los accesos ajenos devuelven `403`. El profesor puede ver estadísticas de sus alumnos, pero no iniciar entrenamientos ni registrar series por ellos.
 - El catálogo de ejercicios es de solo lectura para los usuarios comunes. Crear, editar o borrar ejercicios requiere el rol `ADMIN`, que viaja en el claim `rol` del JWT. Para promover una cuenta en desarrollo:
 
   ```sql
@@ -220,11 +234,13 @@ Notas:
 | --- | --- |
 | `POST` | `/personas/register` |
 | `POST` | `/personas/login` |
-| `GET` | `/personas/{id}` |
-| `PUT` | `/personas/{id}` |
-| `PUT` | `/personas/{id}/password` |
-| `DELETE` | `/personas/{id}` |
-| `GET` | `/personas/{id}/historial-peso` |
+| `GET` | `/personas/alumnos` (solo `TRAINER`) |
+| `POST` | `/personas/alumnos` (solo `TRAINER`) |
+| `GET` | `/personas/{id}` (dueño o su profesor) |
+| `PUT` | `/personas/{id}` (dueño o su profesor) |
+| `PUT` | `/personas/{id}/password` (solo dueño) |
+| `DELETE` | `/personas/{id}` (solo dueño) |
+| `GET` | `/personas/{id}/historial-peso` (dueño o su profesor) |
 
 **Rutina**
 
@@ -252,6 +268,7 @@ Notas:
 ├── microservicio-rutina/     # catálogo, rutinas y registros
 ├── api-gateway/              # Spring Cloud Gateway MVC
 ├── deploy/render/            # demo pública: contenedor único para Render free
+├── deploy/local/             # instalación en PC del gimnasio: install/backup/update + guía
 ├── docker/mysql/init/        # creación de la base rutina en Compose
 ├── docker-compose.yml
 ├── .env.example

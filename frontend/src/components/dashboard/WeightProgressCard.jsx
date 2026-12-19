@@ -6,8 +6,9 @@ import { authApi } from "../../services/api.js";
 // recharts es pesado: se carga solo cuando se muestra el panel.
 const WeightChart = lazy(() => import("./WeightChart.jsx"));
 
-function WeightProgressCard() {
-    const { persona } = useAuth();
+function WeightProgressCard({ persona: personaProp, mostrarEditar = true }) {
+    const { persona: personaContexto } = useAuth();
+    const persona = personaProp ?? personaContexto;
     const [historialPesos, setHistorialPesos] = useState([]);
 
     // Peso inicial nullable: si no lo cargó, no lo mostramos como 0 kg
@@ -100,7 +101,9 @@ function WeightProgressCard() {
                         Meta: <strong className="strong-progress">
                         {persona?.pesoMeta ? `${persona.pesoMeta} kg` : "No definida"}
                     </strong>
-                        <Link to="/perfil" className="btn-edit-meta">✏️ Editar</Link>
+                        {mostrarEditar && (
+                            <Link to="/perfil" className="btn-edit-meta">✏️ Editar</Link>
+                        )}
                     </p>
                 </div>
 
@@ -116,7 +119,9 @@ function WeightProgressCard() {
             <span className="progress-label">
                 {persona?.pesoMeta
                     ? `Progreso ${calcularProgreso(pesoInicial, pesoActual, persona.pesoMeta)}%`
-                    : "Definí una meta para ver tu progreso"
+                    : (mostrarEditar
+                        ? "Definí una meta para ver tu progreso"
+                        : "El alumno no definió una meta de peso")
                 }
             </span>
         </article>

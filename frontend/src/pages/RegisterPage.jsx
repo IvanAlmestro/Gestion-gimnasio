@@ -10,6 +10,7 @@ function RegisterPage() {
     const [apellido, setApellido] = useState("");
     const [mensajeExito, setMensajeExito] = useState("");
     const [pesoInicial, setPesoInicial] = useState("");
+    const [codigoInvitacion, setCodigoInvitacion] = useState("");
 
     const navigate = useNavigate();
     const { register, loading, error } = useAuth();
@@ -28,7 +29,8 @@ function RegisterPage() {
             apellido,
             email,
             password,
-            pesoInicial ? Number(pesoInicial) : null
+            pesoInicial ? Number(pesoInicial) : null,
+            codigoInvitacion
         );
 
         if (success) {
@@ -111,6 +113,17 @@ function RegisterPage() {
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             minLength={6}
+                        />
+                    </div>
+
+                    <div className="form-group">
+                        <label>Código de profesor (opcional)</label>
+                        <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Solo si te lo dio tu gimnasio"
+                            value={codigoInvitacion}
+                            onChange={(e) => setCodigoInvitacion(e.target.value)}
                         />
                     </div>
 

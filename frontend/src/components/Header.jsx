@@ -6,7 +6,7 @@ import "../styles/Header.css";
 import { useState } from "react";
 
 function Header() {
-    const { persona } = useAuth();
+    const { persona, esProfesor } = useAuth();
     const location = useLocation();
     const [showNotifications, setShowNotifications] = useState(false);
     const titulosPorRuta = {
@@ -15,12 +15,15 @@ function Header() {
         "/perfil": "Mi Perfil",
         "/rutinas": "Mis Rutinas",
         "/ejercicios": "Mis Ejercicios",
+        "/alumnos": "Mis Alumnos",
     };
 
     let tituloActual = titulosPorRuta[location.pathname];
     if (!tituloActual) {
         if (location.pathname.startsWith("/rutinas/")) {
             tituloActual = "Detalle de Rutina";
+        } else if (location.pathname.startsWith("/alumnos/")) {
+            tituloActual = "Detalle del Alumno";
         } else if (location.pathname.startsWith("/entrenamiento/")) {
             tituloActual = "Entrenamiento en curso";
         } else {
@@ -100,7 +103,7 @@ function Header() {
                     </Link>
                     <div className="user-details">
                         <strong>{nombreUsuario}</strong>
-                        <span>Alumno</span>
+                        <span>{esProfesor ? "Profesor" : "Alumno"}</span>
                     </div>
                 </div>
 

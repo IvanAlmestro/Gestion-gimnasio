@@ -2,27 +2,15 @@ package gim.microservicio.service;
 
 import gim.microservicio.dto.*;
 import gim.microservicio.entity.*;
-import gim.microservicio.exception.custom.AccesoDenegadoException;
 import gim.microservicio.exception.custom.EjercicioNotFoundException;
-import gim.microservicio.exception.custom.PersonaNotFoundException;
 import gim.microservicio.exception.custom.RutinaNotFoundException;
 import gim.microservicio.repository.EjercicioRepository;
 import gim.microservicio.repository.RegistroEntrenamientoRepository;
 import gim.microservicio.repository.RutinaRepository;
 import gim.microservicio.repository.SerieRealizadaRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.lang.NonNull;
+import gim.microservicio.security.UsuarioAutenticado;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -32,30 +20,27 @@ import java.util.stream.Collectors;
 @Service
 public class RutinaService {
 
-    private static final Logger log = LoggerFactory.getLogger(RutinaService.class);
+    private final RutinaRepository rutinaRepository;
+    private final EjercicioRepository ejercicioRepository;
+    private final RegistroEntrenamientoRepository registroRepository;
+    private final SerieRealizadaRepository serieRepository;
+    private final AccesoPersonaService accesoPersonaService;
 
-    private RutinaRepository rutinaRepository;
-    private EjercicioRepository ejercicioRepository;
-    private RegistroEntrenamientoRepository registroRepository;
-    private SerieRealizadaRepository serieRepository;
-    private final RestTemplate restTemplate;
-
-    @Value("${persona.service.url:http://localhost:8080}")
-    private String personaServiceUrl;
-
-    public RutinaService(RutinaRepository rutinaRepository, RestTemplate restTemplate,
-                         EjercicioRepository ejercicioRepository, RegistroEntrenamientoRepository registroRepository,
-                         SerieRealizadaRepository serieRepository) {
-        this.registroRepository = registroRepository;
-        this.ejercicioRepository =ejercicioRepository;
+    public RutinaService(RutinaRepository rutinaRepository,
+                         EjercicioRepository ejercicioRepository,
+                         RegistroEntrenamientoRepository registroRepository,
+                         SerieRealizadaRepository serieRepository,
+                         AccesoPersonaService accesoPersonaService) {
         this.rutinaRepository = rutinaRepository;
+        this.ejercicioRepository = ejercicioRepository;
+        this.registroRepository = registroRepository;
         this.serieRepository = serieRepository;
-        this.restTemplate = restTemplate;
+        this.accesoPersonaService = accesoPersonaService;
     }
 
     @Transactional(readOnly = true)
-    public RutinaDTO obtenerRutina(Long id, Long usuarioId){
-        Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
+    public RutinaDTO obtenerRutina(Long id, UsuarioAutenticado usuario) {
+        Rutina rutina = obtenerRutinaAccesible(id, usuario);
 
         RutinaDTO dto = new RutinaDTO(rutina);
         enriquecerUltimoRegistro(dto, rutina.getIdUsuario());
@@ -64,7 +49,7 @@ public class RutinaService {
 
     @Transactional(readOnly = true)
     public List<RutinaDTO> obtenerRutinasUsuario(Long idUsuario) {
-        List<Rutina> rutinas = rutinaRepository.findByIdUsuario(idUsuario); // O como se llame tu método del repo
+        List<Rutina> rutinas = rutinaRepository.findByIdUsuario(idUsuario);
 
         return rutinas.stream().map(rutina -> {
             RutinaDTO dto = new RutinaDTO(rutina);
@@ -75,29 +60,23 @@ public class RutinaService {
             return dto;
         }).toList();
     }
-    public RutinaDTO crearRutina(CrearRutinaDTO datos){
-        String baseUrl = personaServiceUrl.endsWith("/")
-                ? personaServiceUrl.substring(0, personaServiceUrl.length() - 1)
-                : personaServiceUrl;
-        String url = baseUrl + "/personas/" + datos.getIdUsuario();
-        try{
-            // 1. Extraemos el token que mandó el usuario en la petición original (desde el Gateway/Frontend)
-            HttpEntity<String> entity = getStringHttpEntity();
 
-            // 3. Hacemos la llamada protegida usando exchange en lugar de getForObject
-            restTemplate.exchange(url, HttpMethod.GET, entity, Object.class);
+    @Transactional(readOnly = true)
+    public List<RutinaDTO> obtenerRutinasDeUsuario(Long idUsuario, UsuarioAutenticado usuario) {
+        accesoPersonaService.verificarAccesoUsuario(usuario, idUsuario);
+        return obtenerRutinasUsuario(idUsuario);
+    }
 
-        } catch (Exception e){
-            log.warn("No se pudo validar la persona {} al crear la rutina: {}",
-                    datos.getIdUsuario(), e.getMessage());
-            throw new PersonaNotFoundException("El usuario con ese ID no existe");
-        }
+    public RutinaDTO crearRutina(CrearRutinaDTO datos, UsuarioAutenticado usuario) {
+        Long idObjetivo = datos.getIdUsuario() != null ? datos.getIdUsuario() : usuario.id();
+        accesoPersonaService.verificarAccesoUsuario(usuario, idObjetivo);
+
         Rutina rutinaNueva = new Rutina();
         rutinaNueva.setNombre(datos.getNombre());
         rutinaNueva.setDescripcion(datos.getDescripcion());
         rutinaNueva.setObjetivo(datos.getObjetivo());
         rutinaNueva.setFechaCreacion(LocalDate.now());
-        rutinaNueva.setIdUsuario(datos.getIdUsuario());
+        rutinaNueva.setIdUsuario(idObjetivo);
 
         // Iteramos sobre los días que manda el frontend
         if (datos.getDias() != null) {
@@ -135,51 +114,37 @@ public class RutinaService {
         return new RutinaDTO(rutinaNueva);
     }
 
-    @NonNull
-    private static HttpEntity<String> getStringHttpEntity() {
-        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
-        String tokenHeader = request.getHeader("Authorization");
-
-        // 2. Armamos los headers para el RestTemplate reenvíando el token
-        HttpHeaders headers = new HttpHeaders();
-        if (tokenHeader != null && !tokenHeader.isEmpty()) {
-            headers.set("Authorization", tokenHeader);
-        }
-        HttpEntity<String> entity = new HttpEntity<>(headers);
-        return entity;
-    }
-
     @Transactional
-    public RutinaDTO actualizarRutina(ActualizarRutinaDTO datos, Long id, Long usuarioId){
-        Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
+    public RutinaDTO actualizarRutina(ActualizarRutinaDTO datos, Long id, UsuarioAutenticado usuario) {
+        Rutina rutina = obtenerRutinaAccesible(id, usuario);
 
-        if(datos.getNombre() != null){
+        if (datos.getNombre() != null) {
             rutina.setNombre(datos.getNombre());
         }
-        if(datos.getDescripcion() != null){
+        if (datos.getDescripcion() != null) {
             rutina.setDescripcion(datos.getDescripcion());
         }
-        if(datos.getObjetivo() != null){
+        if (datos.getObjetivo() != null) {
             rutina.setObjetivo(datos.getObjetivo());
         }
-
 
         Rutina rutinaActualizada = rutinaRepository.save(rutina);
 
         return new RutinaDTO(rutinaActualizada);
     }
 
-    public void eliminarRutina(Long id, Long usuarioId){
-        Rutina rutina = obtenerRutinaDelUsuario(id, usuarioId);
+    public void eliminarRutina(Long id, UsuarioAutenticado usuario) {
+        Rutina rutina = obtenerRutinaAccesible(id, usuario);
         rutinaRepository.delete(rutina);
     }
+
     @Transactional
-    public void activarRutina(Long idRutina, Long usuarioId) {
+    public void activarRutina(Long idRutina, UsuarioAutenticado usuario) {
 
-        // 1. Buscamos la rutina que el usuario tocó y verificamos que sea suya
-        Rutina rutinaDestino = obtenerRutinaDelUsuario(idRutina, usuarioId);
+        // 1. Buscamos la rutina que el usuario tocó y verificamos que tenga acceso
+        Rutina rutinaDestino = obtenerRutinaAccesible(idRutina, usuario);
 
-        // 2. Buscamos todas las rutinas que le pertenecen a este mismo usuario
+        // 2. Buscamos todas las rutinas que le pertenecen a este mismo alumno
         Long idUsuario = rutinaDestino.getIdUsuario();
         List<Rutina> todasLasRutinas = rutinaRepository.findByIdUsuario(idUsuario);
 
@@ -197,7 +162,9 @@ public class RutinaService {
     }
 
     @Transactional(readOnly = true)
-    public RutinaDTO obtenerRutinaActiva(Long idUsuario) {
+    public RutinaDTO obtenerRutinaActiva(Long idUsuario, UsuarioAutenticado usuario) {
+        accesoPersonaService.verificarAccesoUsuario(usuario, idUsuario);
+
         // 1. Buscamos la rutina activa. Si no hay ninguna, devolvemos null
         Rutina rutinaActiva = rutinaRepository.findByIdUsuarioAndActivaTrue(idUsuario)
                 .orElse(null);
@@ -215,17 +182,16 @@ public class RutinaService {
         int proximoIndice = 0;
 
         // 3. Si ya entrenó antes, calculamos el siguiente
-        if(ultimoRegistro != null && ultimoRegistro.getDiaRutina()!= null){
+        if (ultimoRegistro != null && ultimoRegistro.getDiaRutina() != null) {
             List<DiaRutina> dias = rutinaActiva.getDiasRutina();
-            for(int i = 0; i < dias.size() ; i++){
-                if(dias.get(i).getId().equals(ultimoRegistro.getDiaRutina().getId())){
-                    proximoIndice = i+1;
+            for (int i = 0; i < dias.size(); i++) {
+                if (dias.get(i).getId().equals(ultimoRegistro.getDiaRutina().getId())) {
+                    proximoIndice = i + 1;
                 }
             }
-            if(proximoIndice>=dias.size()){
-                proximoIndice=0;
+            if (proximoIndice >= dias.size()) {
+                proximoIndice = 0;
             }
-
         }
 
         dto.setProximoDiaIndice(proximoIndice);
@@ -271,13 +237,11 @@ public class RutinaService {
         }
     }
 
-    private Rutina obtenerRutinaDelUsuario(Long id, Long usuarioId) {
+    private Rutina obtenerRutinaAccesible(Long id, UsuarioAutenticado usuario) {
         Rutina rutina = rutinaRepository.findById(id)
                 .orElseThrow(() -> new RutinaNotFoundException("No existe rutina con ese ID"));
 
-        if (usuarioId == null || !usuarioId.equals(rutina.getIdUsuario())) {
-            throw new AccesoDenegadoException("No tenés permiso para acceder a esta rutina");
-        }
+        accesoPersonaService.verificarAccesoUsuario(usuario, rutina.getIdUsuario());
         return rutina;
     }
 

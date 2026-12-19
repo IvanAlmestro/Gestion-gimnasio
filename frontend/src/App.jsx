@@ -13,6 +13,8 @@ import RoutineDetailPage from "./pages/RoutineDetailPage.jsx";
 import ActiveWorkoutPage from "./pages/ActiveWorkoutPage.jsx";
 import ExercisesPage from "./pages/ExercisesPage.jsx";
 import PerfilPage from "./pages/ProfilePage.jsx";
+import AlumnosPage from "./pages/AlumnosPage.jsx";
+import AlumnoDetallePage from "./pages/AlumnoDetallePage.jsx";
 
 // Extraer la lógica al hook global
 function ProtectedRoute({ children }) {
@@ -51,6 +53,8 @@ function App() {
                     <Route path="/entrenamiento/:rutinaId/dia/:diaId" element={<ActiveWorkoutPage />} />
                     <Route path="/ejercicios" element={<ExercisesPage />} />
                     <Route path="/perfil" element={<PerfilPage />} />
+                    <Route path="/alumnos" element={<AlumnosPage />} />
+                    <Route path="/alumnos/:id" element={<AlumnoDetallePage />} />
 
                 </Route>
 

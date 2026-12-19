@@ -8,7 +8,8 @@ function RoutineIdCard({
                            objective,
                            duration,
                            dias,
-                           routineId }) {
+                           routineId,
+                           soloLectura = false }) {
     const navigate = useNavigate();
     const location = useLocation(); // Instanciamos useLocation
     const { persona } = useAuth();
@@ -26,6 +27,7 @@ function RoutineIdCard({
     const diaActual = dias && dias.length > 0 ? dias[diaActivoIndex] : null;
 
     const handleComenzar = async () => {
+        if (soloLectura) return;
         if (!diaActual || !persona) {
             console.error("Faltan datos del día o del usuario logueado.");
             return;
@@ -111,9 +113,15 @@ function RoutineIdCard({
             )}
 
             {/* 3. EL BOTÓN DINÁMICO */}
-            <button onClick={handleComenzar} className="btn-comenzar" style={{ marginTop: '35px' }}>
-                Comenzar {diaActual ? diaActual.nombre.split(':')[0] : 'Rutina'}
-            </button>
+            {soloLectura ? (
+                <p className="routine-readonly-note">
+                    Vista del profesor: el entrenamiento lo inicia el alumno desde su cuenta.
+                </p>
+            ) : (
+                <button onClick={handleComenzar} className="btn-comenzar" style={{ marginTop: '35px' }}>
+                    Comenzar {diaActual ? diaActual.nombre.split(':')[0] : 'Rutina'}
+                </button>
+            )}
 
         </article>
     );

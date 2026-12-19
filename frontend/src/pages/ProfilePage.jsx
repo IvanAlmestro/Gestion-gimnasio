@@ -10,7 +10,7 @@ import PasswordChangeModal from "../components/profile/PasswordChangeModal.jsx";
 
 function ProfilePage() {
     // En lugar de leer el localStorage a mano, lo traemos de nuestro hook global
-    const { persona , setPersona} = useAuth();
+    const { persona , setPersona, esProfesor } = useAuth();
 
     const opcionesObjetivo = [
         { value: "ADAPTACION", label: "Adaptación" },
@@ -88,7 +88,7 @@ function ProfilePage() {
                     </div>
 
                     <h1>{persona?.nombre || "Usuario"}  {persona?.apellido}</h1>
-                    <span className="profile-role-badge">Alumno</span>
+                    <span className="profile-role-badge">{esProfesor ? "Profesor" : "Alumno"}</span>
 
 
                 </div>

@@ -23,6 +23,7 @@ public class PersonaPerfilDTO {
     private LocalDate fechaRegistro;
     private String fotoPerfil;
     private String rol;
+    private Long entrenadorId;
 
     public PersonaPerfilDTO(Persona persona){
         this.id = persona.getId();
@@ -37,6 +38,7 @@ public class PersonaPerfilDTO {
         this.fechaRegistro = persona.getFechaRegistro();
         this.fotoPerfil = persona.getFotoPerfil();
         this.rol = persona.getRol() == null ? "USER" : persona.getRol();
+        this.entrenadorId = persona.getEntrenadorId();
 
     }
 }

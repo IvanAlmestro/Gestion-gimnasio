@@ -41,5 +41,9 @@ public class Persona {
     @Column(nullable = false, length = 20)
     private String rol = "USER";
 
+    // Profesor (rol TRAINER) al que pertenece este alumno. Null si no tiene.
+    @Column(name = "entrenador_id")
+    private Long entrenadorId;
+
 
 }

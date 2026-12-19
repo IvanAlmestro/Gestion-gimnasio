@@ -44,8 +44,8 @@ public class JWTFilter extends OncePerRequestFilter {
             String email = jwtService.extraerEmail(token);
 
             if (id != null) {
-                UsuarioAutenticado usuario = new UsuarioAutenticado(id, email);
                 String rol = jwtService.extraerRol(token);
+                UsuarioAutenticado usuario = new UsuarioAutenticado(id, email, rol);
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
                                 usuario,
